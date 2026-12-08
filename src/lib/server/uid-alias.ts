@@ -1,6 +1,10 @@
 import { redirect } from '@sveltejs/kit';
 
-export function redirectRenamedUid(requestUrl: URL, requestedUid: string, currentUid: string | null): void {
+export function redirectRenamedUid(
+	requestUrl: URL,
+	requestedUid: string,
+	currentUid: string | null
+): void {
 	if (!currentUid || currentUid === requestedUid) {
 		return;
 	}
