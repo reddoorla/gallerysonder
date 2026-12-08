@@ -1,15 +1,18 @@
 import { createClient } from '$lib/prismicio';
+import { redirectRenamedUid } from '$lib/server/uid-alias';
 import { resolveGalleries, resolveNameLists } from '$lib/utils/gallery';
 import { brandedTitle } from '$lib/site';
 import { error } from '@sveltejs/kit';
 
-export async function load({ params, fetch, cookies, depends }) {
+export async function load({ params, url, fetch, cookies, depends }) {
 	depends('page:' + params.uid);
 
 	const client = createClient({ fetch, cookies });
 	const page = await client.getByUID('page', params.uid).catch(() => {
 		throw error(404, 'Page not found');
 	});
+
+	redirectRenamedUid(url, params.uid, page.uid);
 
 	await Promise.all([
 		resolveGalleries(client, page.data.slices),

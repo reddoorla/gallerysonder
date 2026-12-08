@@ -1,16 +1,19 @@
 import { createClient } from '$lib/prismicio';
+import { redirectRenamedUid } from '$lib/server/uid-alias';
 import { resolveGalleries, resolveNameLists } from '$lib/utils/gallery';
 import { artistHasPublicPage } from '$lib/utils/prismic';
 import { brandedTitle } from '$lib/site';
 import { error } from '@sveltejs/kit';
 
-export async function load({ params, fetch, cookies, depends }) {
+export async function load({ params, url, fetch, cookies, depends }) {
 	depends('page:' + params.uid);
 
 	const client = createClient({ fetch, cookies });
 	const page = await client.getByUID('artist', params.uid).catch(() => {
 		throw error(404, 'Artist not found');
 	});
+
+	redirectRenamedUid(url, params.uid, page.uid);
 
 	// Roster stubs (a name and nothing else) have no page to show — serving one
 	// renders an empty hero over a blank screen. Treat them as not-yet-published.

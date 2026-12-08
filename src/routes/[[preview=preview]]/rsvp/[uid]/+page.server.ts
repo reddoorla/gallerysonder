@@ -1,13 +1,16 @@
 import { createClient } from '$lib/prismicio';
+import { redirectRenamedUid } from '$lib/server/uid-alias';
 import { error } from '@sveltejs/kit';
 
-export async function load({ params, fetch, cookies, depends }) {
+export async function load({ params, url, fetch, cookies, depends }) {
 	depends('page:' + params.uid);
 
 	const client = createClient({ fetch, cookies });
 	const page = await client.getByUID('rsvp', params.uid).catch(() => {
 		throw error(404, 'RSVP not found');
 	});
+
+	redirectRenamedUid(url, params.uid, page.uid);
 
 	// Without a per-doc fallback, every rsvp with no meta_title rendered the bare
 	// site name and the pages collided on the same <title>. Fall back to the
