@@ -42,8 +42,7 @@ export interface AppState {
  * which acquires and releases symmetrically — GridImage opens the lightbox but
  * deliberately takes no lock of its own.
  */
-export type ScrollLockOwner =
-	'nav' | 'newsletter' | 'lightbox' | 'cookie-consent' | 'content-width-media';
+export type ScrollLockOwner = 'nav' | 'newsletter' | 'lightbox' | 'content-width-media';
 
 export function createAppState(): AppState {
 	let isModalActive = $state(false);
