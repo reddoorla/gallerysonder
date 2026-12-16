@@ -5,6 +5,7 @@
 	import ContentWidth from './ContentWidth.svelte';
 	import { fade } from 'svelte/transition';
 	import { trapFocus } from '$lib/utils/trapFocus';
+	import { tallyConsent } from '$lib/utils/consentTally';
 
 	const appState = getAppState();
 
@@ -32,6 +33,7 @@
 			setTimeout(() => {
 				appState.lockBodyScroll('cookie-consent');
 				showModal = true;
+				tallyConsent('shown');
 			}, 3000);
 		}
 	});
@@ -86,6 +88,7 @@
 	}
 
 	function acceptCookies() {
+		tallyConsent('accept');
 		saveConsent(true);
 		loadAnalytics();
 		showModal = false;
@@ -93,6 +96,7 @@
 	}
 
 	function rejectCookies() {
+		tallyConsent('necessary');
 		saveConsent(false);
 		showModal = false;
 		appState.unlockBodyScroll('cookie-consent');
