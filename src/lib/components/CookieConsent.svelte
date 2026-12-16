@@ -4,7 +4,6 @@
 	import { getAppState } from '$lib/contexts/appState.svelte';
 	import ContentWidth from './ContentWidth.svelte';
 	import { fade } from 'svelte/transition';
-	import { trapFocus } from '$lib/utils/trapFocus';
 
 	const appState = getAppState();
 
@@ -12,7 +11,7 @@
 
 	const GTM_ID = 'GTM-5FVCTMK7';
 
-	let showModal = $state(false);
+	let showBar = $state(false);
 	let _hasConsented = $state(false);
 	let gtmInjected = false;
 
@@ -27,11 +26,11 @@
 				loadAnalytics();
 			}
 		} else {
-			// Lock together with the modal appearing — locking 3s early left the
-			// page visibly interactive but unscrollable with nothing on screen.
+			// A bar, not a gate: the page keeps scrolling and stays clickable while
+			// it is up, so nothing locks and focus is left where the visitor put it.
+			// It is fixed to the viewport, so the 3s delay causes no layout jump.
 			setTimeout(() => {
-				appState.lockBodyScroll('cookie-consent');
-				showModal = true;
+				showBar = true;
 			}, 3000);
 		}
 	});
@@ -88,14 +87,12 @@
 	function acceptCookies() {
 		saveConsent(true);
 		loadAnalytics();
-		showModal = false;
-		appState.unlockBodyScroll('cookie-consent');
+		showBar = false;
 	}
 
 	function rejectCookies() {
 		saveConsent(false);
-		showModal = false;
-		appState.unlockBodyScroll('cookie-consent');
+		showBar = false;
 	}
 
 	function saveConsent(accepted: boolean) {
@@ -106,47 +103,38 @@
 	}
 </script>
 
-{#if showModal}
-	<!-- No `onEscape`: this is a consent gate, not a dismissible overlay — the
-	     visitor has to pick Accept or Reject. That is not a WCAG 2.1.2 keyboard
-	     trap, because both buttons are reachable by Tab and activating either one
-	     closes the modal. The trap itself matters because this appears on a timer
-	     and can land on top of an already-open overlay (newsletter, nav, lightbox);
-	     trapFocus only lets the topmost trap govern, so focus follows the gate. -->
+{#if showBar}
+	<!-- Non-blocking: no scroll lock, no backdrop, no focus trap, no aria-modal.
+	     z-[25] sits above page content (z-20 at most) and below the nav menu
+	     (z-30), the newsletter and lightbox (z-40) and the media modal (z-50), so
+	     an open overlay covers the bar and keeps its own focus. -->
 	<div
-		class="w-screen h-screen fixed top-0 left-0 z-50"
+		class="fixed inset-x-0 bottom-0 z-[25] border-t border-black/15 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
+		style="background-color: {appState.backgroundColor}; padding-bottom: env(safe-area-inset-bottom)"
 		transition:fade
-		use:trapFocus
-		role="dialog"
-		aria-modal="true"
+		role="region"
 		aria-label="Cookie consent"
-		tabindex="-1"
 	>
-		<div class="w-full h-full absolute top-0 left-0 blur-sm backdrop-blur-sm bg-black/40"></div>
-		<ContentWidth class="relative z-10 flex justify-center md:justify-end h-full flex-col pb-5">
-			<div
-				class="z-20 relative flex flex-col items-start px-5 pt-10 w-full"
-				style="background-color: {appState.backgroundColor}"
-			>
+		<ContentWidth
+			class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-8 py-3 md:py-4"
+		>
+			<div class="text-sm md:text-base leading-snug">
 				<p>We use cookies to track website usage and personalize content.</p>
-				<p>Click 'Accept' to allow all cookies or 'Reject' to limit to necessaries.</p>
+				<p>Accept allows all cookies; Necessary only keeps just what the site needs to work.</p>
 			</div>
 
-			<div
-				class="z-20 relative flex flex-row gap-3 px-5 pt-5 pb-10 w-full"
-				style="background-color: {appState.backgroundColor}"
-			>
+			<div class="flex flex-row gap-3 shrink-0">
 				<button
-					class="uppercase bump text-primary border-b-2 border-white bg-black hover:bg-black/80 text-white p-3 font-bold border-primary bump cursor-pointer"
+					class="uppercase bump bg-black hover:bg-black/80 text-white px-4 py-2 md:p-3 font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
 					onclick={acceptCookies}
 				>
 					Accept
 				</button>
 				<button
+					class="uppercase bump bg-black hover:bg-black/80 text-white px-4 py-2 md:p-3 font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
 					onclick={rejectCookies}
-					class="uppercase bump text-primary border-b-2 border-white bg-black hover:bg-black/80 text-white p-3 font-bold border-primary bump cursor-pointer"
 				>
-					REJECT
+					Necessary only
 				</button>
 			</div>
 		</ContentWidth>

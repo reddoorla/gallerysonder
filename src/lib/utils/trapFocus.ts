@@ -54,8 +54,10 @@ function focusable(node: HTMLElement): HTMLElement[] {
 	);
 }
 
-// Overlays legitimately stack: the cookie-consent gate appears on a timer and
-// can land on top of an already-open newsletter, nav menu or lightbox. Two
+// Overlays can stack: the cookie-consent gate that first did this appeared on a
+// timer over an already-open newsletter, nav menu or lightbox. That gate became
+// a non-modal bar with no trap (2026-12-16), but the stack stays so any two
+// traps that do overlap still behave. Two
 // simultaneously active traps fight — each one's `focusin` recovery yanks focus
 // straight back out of the other, and whichever is visually on top ends up
 // keyboard-unreachable. Only the most recently activated trap governs the
