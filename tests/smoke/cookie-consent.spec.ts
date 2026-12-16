@@ -54,13 +54,37 @@ async function watchTrackers(page: Page) {
 	return hits;
 }
 
+/** Loads `/` on Playwright's fake clock and fires the bar's 3 s timer in
+ *  virtual time, so no test waits on (or races) the real clock. */
 async function openWithBar(page: Page) {
+	await page.clock.install();
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
-	// The bar arrives ~3s after mount. Consent is enabled here, so a missing bar
-	// is a failure, not a skip.
-	await expect(bar(page)).toBeVisible({ timeout: 8000 });
+	// Hydration first: the bar's timer is armed in onMount.
+	await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+	await page.clock.runFor(3000);
+	// Consent is enabled here, so a missing bar is a failure, not a skip.
+	await expect(bar(page)).toBeVisible();
+	await settled(page);
 }
+
+/** Svelte's fade runs on the Web Animations API in real time, outside the fake
+ *  clock; wait for it, so nothing (axe above all) reads the bar mid-fade. */
+const settled = (page: Page) =>
+	page.waitForFunction(() =>
+		document
+			.getAnimations()
+			.every((a) => a.playState !== 'running' || a.effect?.getTiming().iterations === Infinity)
+	);
+
+/** True when the centre of `el` is hit by `el` itself, i.e. nothing (the bar)
+ *  is drawn over it. The rect only locates the point; no size is asserted. */
+const unobscured = (page: Page, selector: string) =>
+	page.locator(selector).evaluate((el) => {
+		const r = el.getBoundingClientRect();
+		const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+		return !!hit && el.contains(hit);
+	});
 
 test.describe('cookie consent bar', () => {
 	test.skip(
@@ -70,6 +94,7 @@ test.describe('cookie consent bar', () => {
 
 	for (const viewport of [
 		{ width: 1280, height: 900 },
+		{ width: 900, height: 1000 },
 		{ width: 390, height: 844 }
 	]) {
 		test(
@@ -91,6 +116,16 @@ test.describe('cookie consent bar', () => {
 				// Both choices are real buttons.
 				await expect(bar(page).getByRole('button', { name: 'Accept' })).toBeVisible();
 				await expect(bar(page).getByRole('button', { name: 'Necessary only' })).toBeVisible();
+
+				// The footer's last link can be reached: focusing it scrolls it clear of
+				// the bar, and at the very bottom of the page it is not under the bar.
+				const lastFooterLink = 'footer a >> nth=-1';
+				await page.locator(lastFooterLink).focus();
+				expect(await unobscured(page, lastFooterLink), 'focused footer link is under the bar').toBe(
+					true
+				);
+				await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+				await expect.poll(() => unobscured(page, lastFooterLink)).toBe(true);
 			}
 		);
 	}
@@ -111,6 +146,7 @@ test.describe('cookie consent bar', () => {
 			await page.reload();
 			await page.waitForLoadState('networkidle');
 			await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+			await page.clock.runFor(4000);
 			await expect(bar(page)).toHaveCount(0);
 			expect(hits, 'a tracker loaded after Necessary only').toEqual([]);
 		}
@@ -126,24 +162,44 @@ test.describe('cookie consent bar', () => {
 		expect(await page.evaluate(() => localStorage.getItem('cookieConsent'))).toBe('true');
 		await expect.poll(() => hits.some((u) => u.includes('googletagmanager.com'))).toBe(true);
 		await expect.poll(() => hits.some((u) => u.includes('connect.facebook.net'))).toBe(true);
+
+		// A returning visitor who accepted: no bar, and the trackers load again.
+		hits.length = 0;
+		await page.reload();
+		await page.waitForLoadState('networkidle');
+		await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+		await expect.poll(() => hits.some((u) => u.includes('googletagmanager.com'))).toBe(true);
+		await expect.poll(() => hits.some((u) => u.includes('connect.facebook.net'))).toBe(true);
+		await page.clock.runFor(4000);
+		await expect(bar(page)).toHaveCount(0);
 	});
 
 	test(
 		'is reachable by keyboard and leaves focus where the visitor put it',
 		{ tag: '@smoke' },
 		async ({ page }) => {
+			await page.clock.install();
 			await page.goto('/');
 			await page.waitForLoadState('networkidle');
-			// Put focus somewhere on the page before the bar arrives.
-			await page.keyboard.press('Tab');
-			const before = await page.evaluate(() => document.activeElement?.outerHTML);
-			await expect(bar(page)).toBeVisible({ timeout: 8000 });
-			expect(await page.evaluate(() => document.activeElement?.outerHTML)).toBe(before);
+			await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
+			await page.clock.runFor(3000);
+			await expect(bar(page)).toBeVisible();
 
-			// Tab moves between the two buttons, and Enter chooses.
+			// With the bar up, the first Tab still lands on the skip link.
+			await page.keyboard.press('Tab');
+			const skip = page.getByRole('link', { name: 'Skip to content' });
+			await expect(skip).toBeFocused();
+			// And the bar never takes focus for itself: give any deferred grab time
+			// to run, in virtual time, then look again.
+			await page.clock.runFor(1000);
+			await expect(skip).toBeFocused();
+
+			// Both buttons sit in the Tab order, next to each other, and Enter chooses.
 			const accept = bar(page).getByRole('button', { name: 'Accept' });
 			const necessary = bar(page).getByRole('button', { name: 'Necessary only' });
-			await accept.focus();
+			await necessary.focus();
+			await page.keyboard.press('Shift+Tab');
+			await expect(accept).toBeFocused();
 			await page.keyboard.press('Tab');
 			await expect(necessary).toBeFocused();
 			await page.keyboard.press('Enter');
@@ -151,35 +207,27 @@ test.describe('cookie consent bar', () => {
 		}
 	);
 
-	test(
-		'stays under the newsletter overlay and leaves it its focus',
-		{ tag: '@smoke' },
-		async ({ page }) => {
-			await page.goto('/');
-			await page.waitForLoadState('networkidle');
+	test('steps aside while an overlay is open', { tag: '@smoke' }, async ({ page }) => {
+		await openWithBar(page);
 
-			// Open the newsletter first, so its focus trap is armed when the bar arrives.
-			await page.locator('footer').scrollIntoViewIfNeeded();
-			await page.locator('footer').getByText('Subscribe to our newsletter').click();
-			await expect(page.locator('#newsletter-email')).toBeVisible();
-			const inNewsletter = () =>
-				page.evaluate(() => !!document.activeElement?.closest('[aria-label="Newsletter signup"]'));
-			await expect.poll(inNewsletter).toBe(true);
-			await expect(bar(page)).toBeAttached({ timeout: 8000 });
+		// The nav menu, rendered on every page.
+		await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
+		await expect(bar(page)).toHaveCount(0);
+		await page.getByRole('button', { name: 'Close navigation menu' }).click();
+		await expect(bar(page)).toBeVisible();
 
-			// Focus is not pulled out of the newsletter, and what is on top at the
-			// bar's button is the newsletter, not the bar.
-			expect(await inNewsletter()).toBe(true);
-			const barOnTop = await bar(page)
-				.getByRole('button', { name: 'Accept' })
-				.evaluate((btn) => {
-					const r = btn.getBoundingClientRect();
-					const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-					return !!hit && btn.contains(hit);
-				});
-			expect(barOnTop, 'the consent bar is drawn over the open newsletter').toBe(false);
-		}
-	);
+		// The newsletter: the bar stays out of the way and leaves it its focus.
+		await page.locator('footer').scrollIntoViewIfNeeded();
+		await page.locator('footer').getByText('Subscribe to our newsletter').click();
+		await expect(page.locator('#newsletter-email')).toBeVisible();
+		await expect(bar(page)).toHaveCount(0);
+		await page.clock.runFor(1000);
+		expect(
+			await page.evaluate(
+				() => !!document.activeElement?.closest('[aria-label="Newsletter signup"]')
+			)
+		).toBe(true);
+	});
 
 	test('has no axe violations', { tag: '@smoke' }, async ({ page }) => {
 		await openWithBar(page);

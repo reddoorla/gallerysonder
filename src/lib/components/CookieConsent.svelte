@@ -12,10 +12,23 @@
 	const GTM_ID = 'GTM-5FVCTMK7';
 
 	let showBar = $state(false);
+	// An open overlay (nav menu, newsletter, lightbox, media modal) holds the body
+	// scroll lock. The bar steps aside while one is open rather than competing on
+	// z-index: the media modal renders inside #content-container's own stacking
+	// context (z-index 1), so no z-index here could sit below it and still above
+	// the page. The lock's owners are deliberately non-reactive (appState), so
+	// this watches the lock's one visible effect, body overflow-y, instead.
+	let overlayOpen = $state(false);
+	let barHeight = $state(0);
 	let _hasConsented = $state(false);
 	let gtmInjected = false;
 
 	onMount(() => {
+		const readLock = () => (overlayOpen = document.body.style.overflowY === 'hidden');
+		readLock();
+		const lockWatch = new MutationObserver(readLock);
+		lockWatch.observe(document.body, { attributes: true, attributeFilter: ['style'] });
+
 		const consent = localStorage.getItem('cookieConsent');
 		if (consent !== null) {
 			const accepted = consent === 'true';
@@ -33,6 +46,17 @@
 				showBar = true;
 			}, 3000);
 		}
+
+		return () => lockWatch.disconnect();
+	});
+
+	// Reserve the bar's height at the end of the page while it is up, so the
+	// footer's last links can be scrolled clear of it and a link that takes focus
+	// is scrolled into view above it (scroll-padding), not left underneath.
+	$effect(function reserveSpaceForBar() {
+		const h = showBar ? barHeight : 0;
+		document.documentElement.style.scrollPaddingBottom = h ? `${h}px` : '';
+		document.body.style.paddingBottom = h ? `${h}px` : '';
 	});
 
 	function initializeFacebookPixel() {
@@ -103,17 +127,18 @@
 	}
 </script>
 
-{#if showBar}
+{#if showBar && !overlayOpen}
 	<!-- Non-blocking: no scroll lock, no backdrop, no focus trap, no aria-modal.
-	     z-[25] sits above page content (z-20 at most) and below the nav menu
-	     (z-30), the newsletter and lightbox (z-40) and the media modal (z-50), so
-	     an open overlay covers the bar and keeps its own focus. -->
+	     z-[25] puts it above page content; it is hidden while any overlay is
+	     open (see overlayOpen). Rendered after <main> in the layout, so the skip
+	     link stays the first Tab stop. -->
 	<div
 		class="fixed inset-x-0 bottom-0 z-[25] border-t border-black/15 shadow-[0_-4px_16px_rgba(0,0,0,0.08)]"
 		style="background-color: {appState.backgroundColor}; padding-bottom: env(safe-area-inset-bottom)"
 		transition:fade
 		role="region"
 		aria-label="Cookie consent"
+		bind:clientHeight={barHeight}
 	>
 		<ContentWidth
 			class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-8 py-3 md:py-4"
@@ -123,7 +148,7 @@
 				<p>Accept allows all cookies; Necessary only keeps just what the site needs to work.</p>
 			</div>
 
-			<div class="flex flex-row gap-3 shrink-0">
+			<div class="flex flex-row flex-wrap gap-3 shrink-0">
 				<button
 					class="uppercase bump bg-black hover:bg-black/80 text-white px-4 py-2 md:p-3 font-bold cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
 					onclick={acceptCookies}

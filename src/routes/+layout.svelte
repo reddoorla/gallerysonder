@@ -104,10 +104,6 @@
 </svelte:head>
 <NewsletterSignup />
 
-{#if !DISABLE_COOKIE_CONSENT}
-	<CookieConsent />
-{/if}
-
 <!-- Skip link: first focusable element, jumps past the nav to the page content. -->
 <a
 	href="#main-content"
@@ -135,6 +131,11 @@
 		{@render children?.()}
 	</div>
 </main>
+
+<!-- After <main>, so the skip link stays the first Tab stop. -->
+{#if !DISABLE_COOKIE_CONSENT}
+	<CookieConsent />
+{/if}
 
 <Lightbox />
 
