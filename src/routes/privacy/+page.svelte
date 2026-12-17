@@ -35,6 +35,8 @@
 			s.ga4 ||
 			s.googleAds ||
 			s.metaPixel ||
+			s.hotjar ||
+			s.googleMaps ||
 			s.vimeo ||
 			s.youtube ||
 			s.googleFonts ||
@@ -49,9 +51,11 @@
 	const effective = $derived(formatEffectiveDate(p.effectiveDate?.trim()) ?? '[effective date]');
 
 	onMount(() => {
-		// A page with no Prismic document behind it: use the site's default
-		// band colour, as the error page does, not whatever the last page set.
+		// A page with no Prismic document behind it: use the site's default band
+		// colour. Both values, because the band, the footer curve and the consent
+		// bar read `backgroundColor`, which otherwise keeps the last page's colour.
 		appState.backgroundColorDefault = '#E4EEEA';
+		appState.backgroundColor = '#E4EEEA';
 	});
 </script>
 
@@ -64,7 +68,7 @@
 
 {#snippet contact()}
 	{#if email}
-		<a href={`mailto:${email}`} class="underline">{email}</a>
+		<a href={`mailto:${email}`} class="underline [font-size:inherit]">{email}</a>
 	{:else}
 		<span>[privacy contact email]</span>
 	{/if}
@@ -195,7 +199,10 @@
 									activities over time and across different websites. The analytics account is
 									managed by Reddoor, which uses it to prepare reports for us. You can opt out with
 									Google's
-									<a href="https://tools.google.com/dlpage/gaoptout" class="underline">
+									<a
+										href="https://tools.google.com/dlpage/gaoptout"
+										class="underline [font-size:inherit]"
+									>
 										browser add-on
 									</a>.
 								</li>
@@ -209,7 +216,9 @@
 									IP address, device and browser details, and the pages you view. Google may collect
 									information about your online activities over time and across different websites.
 									You can control the ads Google shows you in
-									<a href="https://myadcenter.google.com/" class="underline">My Ad Center</a>.
+									<a href="https://myadcenter.google.com/" class="underline [font-size:inherit]">
+										My Ad Center
+									</a>.
 								</li>
 							{/if}
 							<!-- Sonder only, awaiting the lawyer: not part of the default. -->
@@ -219,12 +228,34 @@
 									visits to the site so we can understand and improve our advertising on those
 									services. It runs only if you choose Accept on the site's cookie bar. Meta sets
 									cookies and receives your IP address, device and browser details, and the pages
-									you view, and may connect them with a Facebook or Instagram account. Meta may
-									collect information about your online activities over time and across different
-									websites. You can control how Meta uses this information for ads in your Meta
-									<a href="https://accountscenter.facebook.com/ad_preferences" class="underline">
+									you view, and may connect them with a Facebook or Instagram account. When you send
+									us an inquiry, an RSVP, a message or a newsletter sign-up, Meta is also told that
+									you did, with the artwork, artist or exhibition it concerns, the role you chose on
+									an inquiry and the number of guests on an RSVP. Meta may collect information about
+									your online activities over time and across different websites. You can control
+									how Meta uses this information for ads in your Meta
+									<a
+										href="https://accountscenter.facebook.com/ad_preferences"
+										class="underline [font-size:inherit]"
+									>
 										ad preferences
 									</a>.
+								</li>
+							{/if}
+							<!-- Sonder only, awaiting the lawyer: not part of the default. -->
+							{#if s.hotjar}
+								<li data-testid="service-hotjar">
+									Hotjar shows us how visitors use pages, such as where they click, how far they
+									scroll and how the mouse moves, so we can see what works on the site. It runs only
+									if you choose Accept on the site's cookie bar. Hotjar sets cookies and receives
+									your IP address, device and browser details, and the pages you view.
+								</li>
+							{/if}
+							<!-- Sonder only, awaiting the lawyer: not part of the default. -->
+							{#if s.googleMaps}
+								<li data-testid="service-googleMaps">
+									Some pages may show a map from Google Maps. Google receives your IP address when
+									the map loads, and the map may set cookies.
 								</li>
 							{/if}
 							{#if s.googleFonts}

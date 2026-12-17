@@ -29,6 +29,8 @@ const NONE: PrivacyServices = {
 	ga4: false,
 	googleAds: false,
 	metaPixel: false,
+	hotjar: false,
+	googleMaps: false,
 	googleFonts: false,
 	adobeFonts: false,
 	vimeo: false,
@@ -117,6 +119,8 @@ describe('the privacy page (the starter default)', () => {
 			'ga4',
 			'googleAds',
 			'metaPixel',
+			'hotjar',
+			'googleMaps',
 			'vimeo',
 			'youtube',
 			'googleFonts',
@@ -157,7 +161,25 @@ describe('the privacy page (the starter default)', () => {
 	});
 });
 
-describe("Sonder's two bullets (awaiting the lawyer)", () => {
+describe("Sonder's own bullets (awaiting the lawyer)", () => {
+	it('tells the visitor which form details reach Meta', () => {
+		const li = text(page({ metaPixel: true }).getByTestId('service-metaPixel'));
+		expect(li).toMatch(/inquiry, an RSVP, a message or a newsletter sign-up/);
+		expect(li).toMatch(/artwork, artist or exhibition/);
+	});
+
+	it('describes Hotjar and its consent gate', () => {
+		const li = text(page({ hotjar: true }).getByTestId('service-hotjar'));
+		expect(li).toMatch(/Hotjar/);
+		expect(li).toMatch(/only if you choose Accept/);
+	});
+
+	it('describes the Google Maps embed without claiming a consent gate it does not have', () => {
+		const li = text(page({ googleMaps: true }).getByTestId('service-googleMaps'));
+		expect(li).toMatch(/Google Maps/);
+		expect(li).not.toMatch(/Accept/);
+	});
+
 	it('describes the Meta Pixel, its cross-site collection and its consent gate', () => {
 		const li = text(page({ metaPixel: true }).getByTestId('service-metaPixel'));
 		expect(li).toMatch(/Meta Pixel/);
@@ -182,6 +204,8 @@ describe("Sonder's declared services", () => {
 			'ga4',
 			'googleAds',
 			'metaPixel',
+			'hotjar',
+			'googleMaps',
 			'adobeFonts',
 			'vimeo',
 			'netlify'

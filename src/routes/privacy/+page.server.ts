@@ -8,9 +8,12 @@ import {
 } from '$lib/privacy/policy';
 import type { PageServerLoad } from './$types';
 
-// Rendered per request, as in the starter: whether Turnstile is listed depends
-// on the sitekey set in Netlify, which a prerender would freeze.
-export const prerender = false;
+// Prerendered, unlike the starter's: netlify.toml's security headers
+// (frame-ancestors, Referrer-Policy and the rest) reach prerendered files only,
+// and a server-rendered /privacy went out without them. The Turnstile line reads
+// the sitekey at build time, so a key change takes a rebuild, as it does for the
+// form widget's own pages.
+export const prerender = true;
 
 export const load: PageServerLoad = () => ({
 	meta_title: brandedTitle('Privacy Policy'),

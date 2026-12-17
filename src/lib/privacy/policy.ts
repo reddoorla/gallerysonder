@@ -5,11 +5,12 @@
 // and its service list live here instead of in a `site-config.json` and a
 // build-time service scan.
 //
-// Two service bullets exist only on this site: the Meta Pixel and Google Ads.
-// The default has no wording for either, and Sonder runs both after Accept
-// (CookieConsent.svelte loads the Pixel and GTM-5FVCTMK7, whose container holds
-// AW-17500681558). They were written in the GA4 bullet's pattern and are
-// waiting on the lawyer (the operator's answer (a), the home base's
+// Four service bullets exist only on this site: the Meta Pixel, Google Ads,
+// Hotjar and Google Maps. The default has no wording for any of them. The first
+// three load only after Accept (CookieConsent.svelte loads the Pixel and
+// GTM-5FVCTMK7, whose container holds AW-17500681558 and Hotjar 6510906); the
+// map on /contact loads without a choice. They were written in the default's
+// own bullet patterns and are waiting on the lawyer (the operator's answer (a), the home base's
 // decisions/2026-12-17-2314-sonder-privacy-default-gaps.md).
 
 // Stays true until the lawyer approves the two new bullets and Carlo confirms
@@ -43,6 +44,8 @@ export type PrivacyServices = {
 	ga4: boolean;
 	googleAds: boolean;
 	metaPixel: boolean;
+	hotjar: boolean;
+	googleMaps: boolean;
 	googleFonts: boolean;
 	adobeFonts: boolean;
 	vimeo: boolean;
@@ -55,9 +58,15 @@ export type PrivacyServices = {
 // removed from the site has to be changed here too.
 //   forms       src/routes/api/forms (createIngestEndpoint)
 //   newsletter  NewsletterSignup / Lightbox post formType "newsletter" (Mailchimp)
-//   ga4         GTM-5FVCTMK7 holds G-KF2C19YMQX
-//   googleAds   GTM-5FVCTMK7 holds AW-17500681558 and the conversion linker
-//   metaPixel   CookieConsent.svelte, Pixel 1547698656610293
+// GTM-5FVCTMK7's tags, read from gtm.js on 2026-12-17 (the container is edited
+// outside this repo, so re-read it when the site's tracking changes):
+//   ga4         G-KF2C19YMQX, with form-submit events
+//   googleAds   AW-17500681558 conversion tag and the conversion linker
+//   hotjar      Hotjar site 6510906, on every page
+//   metaPixel   Lead / Schedule / Contact / CompleteRegistration on form submits
+// and in this repo:
+//   metaPixel   CookieConsent.svelte, Pixel 1547698656610293 (PageView)
+//   googleMaps  ContentWidthMedia's map variation (google.com/maps/embed, /contact)
 //   adobeFonts  src/app.html loads use.typekit.net
 //   vimeo       ContentWidthMedia embeds player.vimeo.com
 //   netlify     @sveltejs/adapter-netlify
@@ -68,6 +77,8 @@ export const SITE_SERVICES: Omit<PrivacyServices, 'turnstile'> = {
 	ga4: true,
 	googleAds: true,
 	metaPixel: true,
+	hotjar: true,
+	googleMaps: true,
 	googleFonts: false,
 	adobeFonts: true,
 	vimeo: true,

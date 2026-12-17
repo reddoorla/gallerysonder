@@ -121,7 +121,7 @@
 				©{new Date().getFullYear()} &nbsp;&nbsp;|&nbsp;&nbsp; All Rights Reserved &nbsp;&nbsp;|&nbsp;&nbsp;
 				<a
 					href={PRIVACY_PATH}
-					class="no-underline text-white hover:text-accent-pink transition-colors"
+					class="no-underline text-white [font-size:inherit] hover:text-accent-pink transition-colors"
 				>
 					Privacy Policy
 				</a>

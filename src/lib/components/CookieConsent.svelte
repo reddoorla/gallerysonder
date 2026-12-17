@@ -156,7 +156,7 @@
 				<p>We use cookies to track website usage and personalize content.</p>
 				<p>
 					Accept allows all cookies; Necessary only keeps just what the site needs to work.
-					<a href={PRIVACY_PATH} class="underline">Privacy Policy</a>
+					<a href={PRIVACY_PATH} class="underline [font-size:inherit]">Privacy Policy</a>
 				</p>
 			</div>
 

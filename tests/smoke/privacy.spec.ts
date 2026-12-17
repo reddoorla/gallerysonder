@@ -1,5 +1,6 @@
 // Guards the privacy policy page: Reddoor's default (the starter's, with the
-// lawyer's 12-10 wording) plus Sonder's Meta Pixel and Google Ads bullets.
+// lawyer's 12-10 wording) plus Sonder's Meta Pixel, Google Ads, Hotjar and Google
+// Maps bullets.
 // Status, hydration and axe for /privacy come from routes.ts; this covers how a
 // visitor reaches it and what it tells search engines.
 
@@ -43,7 +44,16 @@ test(
 
 test('the policy names the trackers the site loads', { tag: '@smoke' }, async ({ page }) => {
 	await page.goto('/privacy');
-	for (const id of ['ga4', 'googleAds', 'metaPixel', 'forms', 'newsletter', 'netlify']) {
+	for (const id of [
+		'ga4',
+		'googleAds',
+		'metaPixel',
+		'hotjar',
+		'googleMaps',
+		'forms',
+		'newsletter',
+		'netlify'
+	]) {
 		await expect(page.getByTestId(`service-${id}`), id).toBeVisible();
 	}
 });
