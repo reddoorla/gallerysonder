@@ -151,7 +151,8 @@ describe('the privacy page (the starter default)', () => {
 		expect(text(page({ forms: true }).container)).not.toMatch(/confirm the form came from a real/);
 		cleanup();
 		expect(text(page({ forms: true, turnstile: true }).container)).toMatch(
-			/confirm the form came from a real browser/
+			// Words, not just the clause: the starter's markup printed "messageand".
+			/your message and is used to confirm the form came from a real browser\./
 		);
 	});
 });

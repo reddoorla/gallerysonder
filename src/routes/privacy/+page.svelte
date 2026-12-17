@@ -79,7 +79,7 @@
 				{/if}
 
 				<header class="space-y-2">
-					<h1 class="text-[2.25rem] leading-[1.15] m-0">Privacy Policy</h1>
+					<h1 class="text-[2.25rem] leading-[1.15] m-0 text-black">Privacy Policy</h1>
 					<p>Effective {effective}</p>
 				</header>
 
@@ -95,10 +95,9 @@
 							When you send us a form, we collect what you enter, such as your name, email address,
 							phone number and message, and the address of the page you sent it from, including any
 							campaign tags in that link. The IP address the form was sent from goes to Reddoor with
-							your message{#if s.turnstile}
-								and is used to confirm the form came from a real browser{/if}. It is not saved with
-							your message, except in a backup copy kept if our system cannot file the message
-							normally.
+							your message{#if s.turnstile}{' '}and is used to confirm the form came from a real
+								browser{/if}. It is not saved with your message, except in a backup copy kept if our
+							system cannot file the message normally.
 						</p>
 					{/if}
 					<p>
@@ -116,7 +115,7 @@
 
 				<section class="space-y-3">
 					<h2 class="text-[1.375rem] leading-[1.3] m-0">How we use it</h2>
-					<ul class="list-disc pl-6 space-y-1">
+					<ul class="list-disc pl-6 space-y-1 text-[18px] leading-[1.5] tracking-[0.25px]">
 						{#if s.forms}
 							<li>To answer your message, follow up on your request and filter out spam.</li>
 						{/if}
@@ -147,7 +146,7 @@
 							different websites through this site.
 						{/if}
 					</p>
-					<ul class="list-disc pl-6 space-y-2">
+					<ul class="list-disc pl-6 space-y-2 text-[18px] leading-[1.5] tracking-[0.25px]">
 						{#if s.forms}
 							<li data-testid="service-forms">
 								Form messages go to Reddoor, the agency that builds and maintains this site for us.
