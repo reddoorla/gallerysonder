@@ -43,6 +43,9 @@ const consentDisabled = (() => {
 const bar = (page: Page) => page.getByRole('region', { name: /cookie consent/i });
 const TRACKER = /googletagmanager\.com|connect\.facebook\.net|facebook\.com\/tr/;
 
+/** The request's host, compared exactly (not as a substring of the URL). */
+const hostOf = (url: string) => new URL(url).hostname;
+
 /** Records every tracker request and answers it locally, so the tests never
  *  reach Google or Meta and a request that fires is still counted. */
 async function watchTrackers(page: Page) {
@@ -181,16 +184,16 @@ test.describe('cookie consent bar', () => {
 		await bar(page).getByRole('button', { name: 'Accept' }).click();
 		await expect(bar(page)).toHaveCount(0);
 		expect(await page.evaluate(() => localStorage.getItem('cookieConsent'))).toBe('true');
-		await expect.poll(() => hits.some((u) => u.includes('googletagmanager.com'))).toBe(true);
-		await expect.poll(() => hits.some((u) => u.includes('connect.facebook.net'))).toBe(true);
+		await expect.poll(() => hits.some((u) => hostOf(u) === 'www.googletagmanager.com')).toBe(true);
+		await expect.poll(() => hits.some((u) => hostOf(u) === 'connect.facebook.net')).toBe(true);
 
 		// A returning visitor who accepted: no bar, and the trackers load again.
 		hits.length = 0;
 		await page.reload();
 		await page.waitForLoadState('networkidle');
 		await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
-		await expect.poll(() => hits.some((u) => u.includes('googletagmanager.com'))).toBe(true);
-		await expect.poll(() => hits.some((u) => u.includes('connect.facebook.net'))).toBe(true);
+		await expect.poll(() => hits.some((u) => hostOf(u) === 'www.googletagmanager.com')).toBe(true);
+		await expect.poll(() => hits.some((u) => hostOf(u) === 'connect.facebook.net')).toBe(true);
 		await page.clock.runFor(4000);
 		await expect(bar(page)).toHaveCount(0);
 	});
