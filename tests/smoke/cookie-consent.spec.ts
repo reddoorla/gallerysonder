@@ -240,6 +240,21 @@ test.describe('cookie consent bar', () => {
 		await page.getByRole('button', { name: 'Close navigation menu' }).click();
 		await expect(bar(page)).toBeVisible();
 
+		// From the very bottom, opening and closing an overlay leaves the footer
+		// clear of the bar (the space it holds stays while the overlay is up).
+		const lastFooterLink = 'footer a >> nth=-1';
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		await expect.poll(() => unobscured(page, lastFooterLink)).toBe(true);
+		await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
+		await expect(bar(page)).toHaveCount(0);
+		await settled(page);
+		await page.getByRole('button', { name: 'Close navigation menu' }).click();
+		await expect(bar(page)).toBeVisible();
+		await settled(page);
+		expect(await unobscured(page, lastFooterLink), 'footer link under the bar after the menu').toBe(
+			true
+		);
+
 		// The newsletter: the bar stays out of the way and leaves it its focus.
 		await page.locator('footer').scrollIntoViewIfNeeded();
 		await page.locator('footer').getByText('Subscribe to our newsletter').click();

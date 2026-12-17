@@ -20,9 +20,11 @@
 	// this watches the lock's one visible effect, body overflow-y, instead.
 	let overlayOpen = $state(false);
 	let barHeight = $state(0);
-	// True from the bar's fade-in starting to its fade-out ending, so the space
-	// below is held until the bar has actually gone (the footer does not slide
-	// under a half-faded bar), and is released while an overlay hides it.
+	// True from the bar's fade-in starting to its fade-out ending, so after a
+	// choice the space below is held until the bar has actually gone (the footer
+	// does not slide under a half-faded bar). While an overlay hides the bar the
+	// space stays (showBar): releasing it under the lock clamps the scroll, and
+	// a visitor at the bottom came back to the footer under the bar.
 	let barRendered = $state(false);
 	let _hasConsented = $state(false);
 	let gtmInjected = false;
@@ -58,7 +60,7 @@
 	// footer's last links can be scrolled clear of it and a link that takes focus
 	// is scrolled into view above it (scroll-padding), not left underneath.
 	$effect(function reserveSpaceForBar() {
-		const h = barRendered ? barHeight : 0;
+		const h = showBar || barRendered ? barHeight : 0;
 		document.documentElement.style.scrollPaddingBottom = h ? `${h}px` : '';
 		document.body.style.paddingBottom = h ? `${h}px` : '';
 	});
