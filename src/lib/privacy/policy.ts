@@ -13,7 +13,7 @@
 // own bullet patterns and are waiting on the lawyer (the operator's answer (a), the home base's
 // decisions/2026-12-17-2314-sonder-privacy-default-gaps.md).
 
-// Stays true until the lawyer approves the two new bullets and Carlo confirms
+// Stays true until the lawyer approves the four new bullets and Carlo confirms
 // the legal name and privacy email. While true the page shows the DRAFT notice,
 // is `noindex`, and is left out of the sitemap.
 export const PRIVACY_POLICY_DRAFT = true;
@@ -62,10 +62,14 @@ export type PrivacyServices = {
 // outside this repo, so re-read it when the site's tracking changes):
 //   ga4         G-KF2C19YMQX, with form-submit events
 //   googleAds   AW-17500681558 conversion tag and the conversion linker
-//   hotjar      Hotjar site 6510906, on every page
+//   hotjar      Hotjar site 6510906, on every page. Its own settings
+//               (static.hotjar.com/c/hotjar-6510906.js, read 2026-12-17): records
+//               every session, captures keystrokes, emails and digits unmasked.
 //   metaPixel   Lead / Schedule / Contact / CompleteRegistration on form submits
 // and in this repo:
-//   metaPixel   CookieConsent.svelte, Pixel 1547698656610293 (PageView)
+//   metaPixel   CookieConsent.svelte, Pixel 1547698656610293 (PageView). Its
+//               signals config (read 2026-12-17) has Automatic Advanced Matching
+//               on (email, name, phone and more, hashed) and inferred button events.
 //   googleMaps  ContentWidthMedia's map variation (google.com/maps/embed, /contact)
 //   adobeFonts  src/app.html loads use.typekit.net
 //   vimeo       ContentWidthMedia embeds player.vimeo.com

@@ -6,7 +6,7 @@
 	import { formatEffectiveDate, type PrivacyServices } from '$lib/privacy/policy';
 
 	// The wording below is Reddoor's default (reddoor-starter, the lawyer's 12-10
-	// edits), word for word, except the two bullets marked "Sonder only", which
+	// edits), word for word, except the four bullets marked "Sonder only", which
 	// await the lawyer. Do not edit the default's sentences here: a change to
 	// them is a change to the fleet's policy and goes through the starter.
 
@@ -231,9 +231,12 @@
 									you view, and may connect them with a Facebook or Instagram account. When you send
 									us an inquiry, an RSVP, a message or a newsletter sign-up, Meta is also told that
 									you did, with the artwork, artist or exhibition it concerns, the role you chose on
-									an inquiry and the number of guests on an RSVP. Meta may collect information about
-									your online activities over time and across different websites. You can control
-									how Meta uses this information for ads in your Meta
+									an inquiry and the number of guests on an RSVP. Meta also receives, in coded
+									(hashed) form, the details you enter in the site's forms, such as your email
+									address, name and phone number, so it can match your visit to a Facebook or
+									Instagram account, and the text of buttons you click. Meta may collect information
+									about your online activities over time and across different websites. You can
+									control how Meta uses this information for ads in your Meta
 									<a
 										href="https://accountscenter.facebook.com/ad_preferences"
 										class="underline [font-size:inherit]"
@@ -245,10 +248,11 @@
 							<!-- Sonder only, awaiting the lawyer: not part of the default. -->
 							{#if s.hotjar}
 								<li data-testid="service-hotjar">
-									Hotjar shows us how visitors use pages, such as where they click, how far they
-									scroll and how the mouse moves, so we can see what works on the site. It runs only
-									if you choose Accept on the site's cookie bar. Hotjar sets cookies and receives
-									your IP address, device and browser details, and the pages you view.
+									Hotjar records visits to the site so we can see what works on it: what you see on
+									each page, where you click, how far you scroll, how the mouse moves and what you
+									type into the site's forms, including your email address and phone number. It runs
+									only if you choose Accept on the site's cookie bar. Hotjar sets cookies and
+									receives your IP address, device and browser details, and the pages you view.
 								</li>
 							{/if}
 							<!-- Sonder only, awaiting the lawyer: not part of the default. -->

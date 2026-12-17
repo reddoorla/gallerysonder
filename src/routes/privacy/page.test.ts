@@ -166,11 +166,13 @@ describe("Sonder's own bullets (awaiting the lawyer)", () => {
 		const li = text(page({ metaPixel: true }).getByTestId('service-metaPixel'));
 		expect(li).toMatch(/inquiry, an RSVP, a message or a newsletter sign-up/);
 		expect(li).toMatch(/artwork, artist or exhibition/);
+		expect(li).toMatch(/hashed\) form, the details you enter/);
 	});
 
 	it('describes Hotjar and its consent gate', () => {
 		const li = text(page({ hotjar: true }).getByTestId('service-hotjar'));
 		expect(li).toMatch(/Hotjar/);
+		expect(li).toMatch(/what you type into the site's forms/);
 		expect(li).toMatch(/only if you choose Accept/);
 	});
 
