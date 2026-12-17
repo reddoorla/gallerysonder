@@ -117,13 +117,30 @@ test.describe('cookie consent bar', () => {
 				await expect(bar(page).getByRole('button', { name: 'Accept' })).toBeVisible();
 				await expect(bar(page).getByRole('button', { name: 'Necessary only' })).toBeVisible();
 
-				// The footer's last link can be reached: focusing it scrolls it clear of
-				// the bar, and at the very bottom of the page it is not under the bar.
+				// A link sitting under the bar is scrolled clear of it when Tab reaches
+				// it (WCAG 2.4.11), rather than taking focus where no one can see it.
 				const lastFooterLink = 'footer a >> nth=-1';
-				await page.locator(lastFooterLink).focus();
+				await page.locator(lastFooterLink).evaluate((el) => {
+					const barTop = document
+						.querySelector('[aria-label="Cookie consent"]')!
+						.getBoundingClientRect().top;
+					const r = el.getBoundingClientRect();
+					window.scrollBy(0, r.top - barTop - 4);
+				});
+				expect(
+					await unobscured(page, lastFooterLink),
+					'setup: the link should start under the bar'
+				).toBe(false);
+				await page
+					.locator('footer a >> nth=-2')
+					.evaluate((el) => (el as HTMLElement).focus({ preventScroll: true }));
+				await page.keyboard.press('Tab');
+				await expect(page.locator(lastFooterLink)).toBeFocused();
 				expect(await unobscured(page, lastFooterLink), 'focused footer link is under the bar').toBe(
 					true
 				);
+
+				// At the very bottom of the page it is clear of the bar too.
 				await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
 				await expect.poll(() => unobscured(page, lastFooterLink)).toBe(true);
 			}
@@ -138,8 +155,12 @@ test.describe('cookie consent bar', () => {
 			await openWithBar(page);
 			expect(hits, 'a tracker loaded before any choice').toEqual([]);
 
+			const pageHeight = () => page.evaluate(() => document.documentElement.scrollHeight);
+			const withBar = await pageHeight();
 			await bar(page).getByRole('button', { name: 'Necessary only' }).click();
 			await expect(bar(page)).toHaveCount(0);
+			// The space held for the bar is given back once it has gone.
+			await expect.poll(pageHeight).toBeLessThan(withBar);
 			expect(await page.evaluate(() => localStorage.getItem('cookieConsent'))).toBe('false');
 
 			// A returning visitor: the stored choice holds, no bar, still no tracker.
@@ -184,6 +205,8 @@ test.describe('cookie consent bar', () => {
 			await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 			await page.clock.runFor(3000);
 			await expect(bar(page)).toBeVisible();
+			// The fade runs in real time; a grab could hang off its end.
+			await settled(page);
 
 			// With the bar up, the first Tab still lands on the skip link.
 			await page.keyboard.press('Tab');
@@ -192,6 +215,7 @@ test.describe('cookie consent bar', () => {
 			// And the bar never takes focus for itself: give any deferred grab time
 			// to run, in virtual time, then look again.
 			await page.clock.runFor(1000);
+			await settled(page);
 			await expect(skip).toBeFocused();
 
 			// Both buttons sit in the Tab order, next to each other, and Enter chooses.
@@ -215,6 +239,21 @@ test.describe('cookie consent bar', () => {
 		await expect(bar(page)).toHaveCount(0);
 		await page.getByRole('button', { name: 'Close navigation menu' }).click();
 		await expect(bar(page)).toBeVisible();
+
+		// From the very bottom, opening and closing an overlay leaves the footer
+		// clear of the bar (the space it holds stays while the overlay is up).
+		const lastFooterLink = 'footer a >> nth=-1';
+		await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+		await expect.poll(() => unobscured(page, lastFooterLink)).toBe(true);
+		await page.getByRole('button', { name: 'Toggle navigation menu' }).click();
+		await expect(bar(page)).toHaveCount(0);
+		await settled(page);
+		await page.getByRole('button', { name: 'Close navigation menu' }).click();
+		await expect(bar(page)).toBeVisible();
+		await settled(page);
+		expect(await unobscured(page, lastFooterLink), 'footer link under the bar after the menu').toBe(
+			true
+		);
 
 		// The newsletter: the bar stays out of the way and leaves it its focus.
 		await page.locator('footer').scrollIntoViewIfNeeded();
