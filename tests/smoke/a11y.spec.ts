@@ -36,9 +36,8 @@ for (const route of smokeRoutes) {
 		`${route.path} (${route.name}) has no axe violations`,
 		{ tag: '@smoke' },
 		async ({ page }) => {
-			// Consent is pre-answered: the modal is a focus trap over the whole page, so
-			// scanning with it up measures the modal instead of the page. It has its own
-			// coverage in cookie-consent.spec.ts.
+			// Consent is pre-answered so every route is scanned as a returning visitor
+			// sees it. The consent bar has its own axe scan in cookie-consent.spec.ts.
 			await page.addInitScript(() => window.localStorage.setItem('cookieConsent', 'false'));
 			await page.clock.install();
 			const res = await page.goto(route.path, { waitUntil: 'load' });
