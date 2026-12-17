@@ -4,6 +4,7 @@
 	import { getAppState } from '$lib/contexts/appState.svelte';
 	import ContentWidth from './ContentWidth.svelte';
 	import { fade } from 'svelte/transition';
+	import { PRIVACY_PATH } from '$lib/privacy/policy';
 
 	const appState = getAppState();
 
@@ -153,7 +154,10 @@
 		>
 			<div class="text-sm md:text-base leading-snug">
 				<p>We use cookies to track website usage and personalize content.</p>
-				<p>Accept allows all cookies; Necessary only keeps just what the site needs to work.</p>
+				<p>
+					Accept allows all cookies; Necessary only keeps just what the site needs to work.
+					<a href={PRIVACY_PATH} class="underline">Privacy Policy</a>
+				</p>
 			</div>
 
 			<div class="flex flex-row flex-wrap gap-3 shrink-0">
