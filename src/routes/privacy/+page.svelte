@@ -41,6 +41,11 @@
 			s.adobeFonts ||
 			s.turnstile
 	);
+	// An expression, not an {#if}: Svelte trims the leading space inside a block,
+	// which printed "messageand" (the starter's markup does, live on three sites).
+	const turnstileClause = $derived(
+		s.turnstile ? ' and is used to confirm the form came from a real browser' : ''
+	);
 	const effective = $derived(formatEffectiveDate(p.effectiveDate?.trim()) ?? '[effective date]');
 
 	onMount(() => {
@@ -95,9 +100,8 @@
 							When you send us a form, we collect what you enter, such as your name, email address,
 							phone number and message, and the address of the page you sent it from, including any
 							campaign tags in that link. The IP address the form was sent from goes to Reddoor with
-							your message{#if s.turnstile}{' '}and is used to confirm the form came from a real
-								browser{/if}. It is not saved with your message, except in a backup copy kept if our
-							system cannot file the message normally.
+							your message{turnstileClause}. It is not saved with your message, except in a backup
+							copy kept if our system cannot file the message normally.
 						</p>
 					{/if}
 					<p>
