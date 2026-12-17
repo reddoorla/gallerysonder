@@ -20,6 +20,10 @@
 	// this watches the lock's one visible effect, body overflow-y, instead.
 	let overlayOpen = $state(false);
 	let barHeight = $state(0);
+	// True from the bar's fade-in starting to its fade-out ending, so the space
+	// below is held until the bar has actually gone (the footer does not slide
+	// under a half-faded bar), and is released while an overlay hides it.
+	let barRendered = $state(false);
 	let _hasConsented = $state(false);
 	let gtmInjected = false;
 
@@ -54,7 +58,7 @@
 	// footer's last links can be scrolled clear of it and a link that takes focus
 	// is scrolled into view above it (scroll-padding), not left underneath.
 	$effect(function reserveSpaceForBar() {
-		const h = showBar ? barHeight : 0;
+		const h = barRendered ? barHeight : 0;
 		document.documentElement.style.scrollPaddingBottom = h ? `${h}px` : '';
 		document.body.style.paddingBottom = h ? `${h}px` : '';
 	});
@@ -139,6 +143,8 @@
 		role="region"
 		aria-label="Cookie consent"
 		bind:clientHeight={barHeight}
+		onintrostart={() => (barRendered = true)}
+		onoutroend={() => (barRendered = false)}
 	>
 		<ContentWidth
 			class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-8 py-3 md:py-4"
