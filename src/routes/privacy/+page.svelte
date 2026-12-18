@@ -249,10 +249,9 @@
 							{#if s.hotjar}
 								<li data-testid="service-hotjar">
 									Hotjar records visits to the site so we can see what works on it: what you see on
-									each page, where you click, how far you scroll, how the mouse moves and what you
-									type into the site's forms, including your email address and phone number. It runs
-									only if you choose Accept on the site's cookie bar. Hotjar sets cookies and
-									receives your IP address, device and browser details, and the pages you view.
+									each page, where you click, how far you scroll, how the mouse moves. It runs only
+									if you choose Accept on the site's cookie bar. Hotjar sets cookies and receives
+									your IP address, device and browser details, and the pages you view.
 								</li>
 							{/if}
 							<!-- Sonder only, awaiting the lawyer: not part of the default. -->

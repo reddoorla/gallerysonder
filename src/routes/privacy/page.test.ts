@@ -172,7 +172,9 @@ describe("Sonder's own bullets (awaiting the lawyer)", () => {
 	it('describes Hotjar and its consent gate', () => {
 		const li = text(page({ hotjar: true }).getByTestId('service-hotjar'));
 		expect(li).toMatch(/Hotjar/);
-		expect(li).toMatch(/what you type into the site's forms/);
+		expect(li).toMatch(/records visits/);
+		// Hotjar masks every input unless a field carries data-hj-allow; none does.
+		expect(li).not.toMatch(/what you type/);
 		expect(li).toMatch(/only if you choose Accept/);
 	});
 

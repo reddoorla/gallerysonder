@@ -62,9 +62,12 @@ export type PrivacyServices = {
 // outside this repo, so re-read it when the site's tracking changes):
 //   ga4         G-KF2C19YMQX, with form-submit events
 //   googleAds   AW-17500681558 conversion tag and the conversion linker
-//   hotjar      Hotjar site 6510906, on every page. Its own settings
-//               (static.hotjar.com/c/hotjar-6510906.js, read 2026-12-17): records
-//               every session, captures keystrokes, emails and digits unmasked.
+//   hotjar      Hotjar site 6510906, on every page. Read 2026-12-17: it records every
+//               session (rec_value 1.0). Keystroke capture is on, but Hotjar's
+//               recording module (hj.privacy) still masks every input unless the
+//               field carries data-hj-allow, and none here does, so typed entries
+//               stay masked. Page text is not masked for emails or digits. Adding
+//               data-hj-allow anywhere would change what this bullet must say.
 //   metaPixel   Lead / Schedule / Contact / CompleteRegistration on form submits
 // and in this repo:
 //   metaPixel   CookieConsent.svelte, Pixel 1547698656610293 (PageView). Its
