@@ -8,6 +8,7 @@
 	import type { NavDocumentDataLinksItem } from '../../../prismicio-types';
 	import { isFilled } from '@prismicio/client';
 	import { getAppState } from '$lib/contexts/appState.svelte';
+	import { PRIVACY_PATH } from '$lib/privacy/policy';
 
 	const appState = getAppState();
 
@@ -117,7 +118,13 @@
 				</nav>
 			{/if}
 			<div class="text-white text-xs md:text-md mb-8 md:mb-0">
-				©{new Date().getFullYear()} &nbsp;&nbsp;|&nbsp;&nbsp; All Rights Reserved
+				©{new Date().getFullYear()} &nbsp;&nbsp;|&nbsp;&nbsp; All Rights Reserved &nbsp;&nbsp;|&nbsp;&nbsp;
+				<a
+					href={PRIVACY_PATH}
+					class="no-underline text-white [font-size:inherit] hover:text-accent-pink transition-colors"
+				>
+					Privacy Policy
+				</a>
 			</div>
 		</div>
 	</ContentWidth>
