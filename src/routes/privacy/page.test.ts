@@ -173,8 +173,10 @@ describe("Sonder's own bullets (awaiting the lawyer)", () => {
 		const li = text(page({ hotjar: true }).getByTestId('service-hotjar'));
 		expect(li).toMatch(/Hotjar/);
 		expect(li).toMatch(/records visits/);
+		// Hotjar sends every <select> change unmasked (the inquiry form's role).
+		expect(li).toMatch(/choices you make in the site's drop-down menus/);
 		// Hotjar masks every input unless a field carries data-hj-allow; none does.
-		expect(li).not.toMatch(/what you type/);
+		expect(li).not.toMatch(/what you (type|enter)|keystroke|email address|phone number/i);
 		expect(li).toMatch(/only if you choose Accept/);
 	});
 

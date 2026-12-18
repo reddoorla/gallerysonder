@@ -66,8 +66,10 @@ export type PrivacyServices = {
 //               session (rec_value 1.0). Keystroke capture is on, but Hotjar's
 //               recording module (hj.privacy) still masks every input unless the
 //               field carries data-hj-allow, and none here does, so typed entries
-//               stay masked. Page text is not masked for emails or digits. Adding
-//               data-hj-allow anywhere would change what this bullet must say.
+//               stay masked. Page text is not masked for emails or digits. A <select>
+//               is not masked: its change listener sends the chosen value (the
+//               inquiry form's "role" in Lightbox.svelte). Adding data-hj-allow
+//               anywhere would change what this bullet must say.
 //   metaPixel   Lead / Schedule / Contact / CompleteRegistration on form submits
 // and in this repo:
 //   metaPixel   CookieConsent.svelte, Pixel 1547698656610293 (PageView). Its
