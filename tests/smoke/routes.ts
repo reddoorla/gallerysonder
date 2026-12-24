@@ -45,6 +45,7 @@ export const smokeRoutes: SmokeRoute[] = [
 	{ path: '/exhibitions/awakening', name: 'exhibition', hydrationMarker: 'footer' },
 	{ path: '/artists/theo-hirschfield', name: 'artist', hydrationMarker: 'footer' },
 	{ path: '/essays/interstitial-essay', name: 'essay', hydrationMarker: 'footer' },
+	{ path: '/privacy', name: 'privacy policy', hydrationMarker: 'footer' },
 	// The rsvp pages are standalone landing pages — one <section>, no nav and no
 	// footer — so `footer` is not a valid marker here. Its email field is. Worth
 	// knowing: a visitor arriving from an invite has no link into the rest of the
