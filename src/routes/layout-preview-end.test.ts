@@ -1,9 +1,7 @@
-import { describe, it, expect, afterEach, vi } from 'vitest';
-
-vi.setConfig({ testTimeout: 60_000 });
+import { describe, it, expect, afterEach, beforeAll, vi } from 'vitest';
 import { render, cleanup } from '@testing-library/svelte';
 import { createRawSnippet, tick } from 'svelte';
-import { goto } from '$app/navigation';
+import { beforeNavigate, goto } from '$app/navigation';
 import type { NavDocument } from '../../prismicio-types';
 
 vi.mock('$app/navigation', () => ({
@@ -44,6 +42,7 @@ afterEach(() => {
 	cleanup();
 	setPreviewCookie(false);
 	vi.mocked(goto).mockClear();
+	vi.mocked(beforeNavigate).mockClear();
 });
 
 function endPreview(path: string) {
@@ -51,9 +50,14 @@ function endPreview(path: string) {
 	window.dispatchEvent(new CustomEvent('prismicPreviewEnd', { cancelable: true }));
 }
 
+// The first import compiles the whole root layout, which takes most of a minute on a slow machine.
+let Layout: typeof import('./+layout.svelte').default;
+beforeAll(async () => {
+	Layout = (await import('./+layout.svelte')).default;
+}, 180_000);
+
 describe('ending a Prismic preview on SvelteKit 3', () => {
 	it("navigates with kit 3's options: reset false, never noScroll or keepFocus", async () => {
-		const { default: Layout } = await import('./+layout.svelte');
 		setPreviewCookie(true);
 		render(Layout, { data, children: page });
 		await tick();
@@ -68,7 +72,6 @@ describe('ending a Prismic preview on SvelteKit 3', () => {
 	});
 
 	it('strips a bare /preview to the home page', async () => {
-		const { default: Layout } = await import('./+layout.svelte');
 		setPreviewCookie(true);
 		render(Layout, { data, children: page });
 		await tick();
@@ -78,11 +81,33 @@ describe('ending a Prismic preview on SvelteKit 3', () => {
 	});
 
 	it('mounts nothing that listens when there is no preview cookie', async () => {
-		const { default: Layout } = await import('./+layout.svelte');
 		render(Layout, { data, children: page });
 		await tick();
 		endPreview('/about');
 
 		expect(goto).not.toHaveBeenCalled();
+	});
+
+	// PrismicPreview sends a link followed inside a preview back under /preview. Its own way out must
+	// not be treated the same.
+	it('lets its own navigation out of /preview through, and turns back a followed link', async () => {
+		setPreviewCookie(true);
+		render(Layout, { data, children: page });
+		await tick();
+		const cancel = vi.fn();
+		const leave = () => {
+			const navigation = {
+				from: { params: { preview: 'preview' }, url: new URL('https://example.com/preview/about') },
+				to: { params: {}, url: new URL('https://example.com/about') },
+				cancel
+			};
+			for (const [callback] of vi.mocked(beforeNavigate).mock.calls) callback(navigation as never);
+		};
+
+		endPreview('/preview/about');
+		leave();
+		expect(cancel).not.toHaveBeenCalled();
+		leave();
+		expect(cancel).toHaveBeenCalledTimes(1);
 	});
 });

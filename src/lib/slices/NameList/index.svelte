@@ -93,6 +93,8 @@
 <section
 	use:shapeMargin
 	class="relative w-full use-gpu transition-all duration-1000 {slice.primary.hide ? 'hidden' : ''}"
+	data-slice-type={slice.slice_type}
+	data-slice-variation={slice.variation}
 	id={slice.primary.sectionLabel}
 	style:background-color={appState.backgroundColor}
 >

@@ -35,7 +35,6 @@
 		class?: string;
 	} = $props();
 	let isHoverArray = $state<boolean[]>([]);
-	let viewportWidth = $state(1024);
 
 	function handleHover(value: boolean, index: number) {
 		isHoverArray[index] = value;
@@ -235,14 +234,14 @@
 	});
 </script>
 
-<svelte:window bind:innerWidth={viewportWidth} />
-
 {#if isLoading}
 	<div class="w-full flex justify-center items-center py-32">
 		<LoaderCircle class="size-[2em] animate-spin" strokeWidth={2} />
 	</div>
-{:else if isList && viewportWidth > 768}
-	<div class="w-full flex flex-col gap-16 mb-8">
+{:else if isList}
+	<!-- Both layouts are in the page and CSS shows one. Choosing in JS served the desktop row to
+	     phones until hydration, with its titles cut (#143). -->
+	<div class="hidden min-[769px]:flex w-full flex-col gap-16 mb-8">
 		{#each visibleItems as item, i (i)}
 			<div class="flex flex-row no-underline overflow-hidden">
 				<div class="w-1/2 pr-16 no-underline">
@@ -285,8 +284,9 @@
 			</div>
 		{/each}
 	</div>
-{:else if isList}
-	<div class="w-full flex flex-row flex-wrap items-center gap-8 justify-start {className}">
+	<div
+		class="w-full flex min-[769px]:hidden flex-row flex-wrap items-center gap-8 justify-start {className}"
+	>
 		{#each visibleItems as item, i (i)}
 			{#if !isTruncated || i < 4}
 				<div

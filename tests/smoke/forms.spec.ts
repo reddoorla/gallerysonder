@@ -12,6 +12,7 @@
 // Every `/api/forms` call is intercepted; nothing here reaches the ingest.
 
 import { test, expect, type Page, type Route } from '@playwright/test';
+import { fixture, pathOf } from './fixtures';
 
 type Body = Record<string, unknown>;
 type Pushed = Record<string, unknown>;
@@ -138,11 +139,12 @@ async function pickContactTime(page: Page, label: string) {
 }
 
 async function openInquiry(page: Page) {
-	await goto(page, `/artists/theo-hirschfield?${UTM_QUERY}`);
+	const artist = await fixture(page.request, 'artist');
+	await goto(page, `${artist.path}?${UTM_QUERY}`);
 	const card = page.locator('button[aria-label^="View "]').first();
 	await card.scrollIntoViewIfNeeded();
 	await card.click();
-	await expect(page.locator('[role="dialog"]').getByText('Theo Hirschfield').first()).toBeVisible();
+	await expect(page.locator('[role="dialog"]').getByText(artist.name).first()).toBeVisible();
 	await page.getByRole('button', { name: 'Inquire', exact: true }).click();
 	await expect(page.locator('#lb-name')).toBeVisible();
 }
@@ -313,7 +315,7 @@ test.describe('inquiry form', () => {
 		expect(bodies).toHaveLength(1);
 		const { piece, artist } = bodies[0] as { piece: string; artist: string };
 		expect(piece).toMatch(/^.+, \d{4}$/);
-		expect(artist).toBe('Theo Hirschfield');
+		expect(artist).toBe((await fixture(page.request, 'artist')).name);
 		expect(bodies[0]).toEqual({
 			name: 'Ada Lovelace',
 			phone: '555-555-0123',
@@ -460,7 +462,8 @@ test.describe('newsletter form', () => {
 test.describe('rsvp form', () => {
 	test('the payload is unchanged, field by field', { tag: '@smoke' }, async ({ page }) => {
 		const bodies = await interceptForms(page);
-		await goto(page, `/rsvp/euphorbia?${UTM_QUERY}`);
+		const rsvp = await fixture(page.request, 'rsvp');
+		await goto(page, `${rsvp.path}?${UTM_QUERY}`);
 		const eventName = (await page.locator('section h2').first().textContent())?.trim();
 		await fillRsvp(page);
 
@@ -473,7 +476,7 @@ test.describe('rsvp form', () => {
 			name: 'Ada Lovelace',
 			email: 'ada@example.com',
 			event: eventName,
-			event_uid: 'euphorbia',
+			event_uid: rsvp.uid,
 			guests: '3',
 			formType: 'rsvp',
 			sourceUrl: page.url(),
@@ -483,7 +486,7 @@ test.describe('rsvp form', () => {
 
 	test('required fields block an empty submit', { tag: '@smoke' }, async ({ page }) => {
 		const bodies = await interceptForms(page);
-		await goto(page, '/rsvp/euphorbia');
+		await goto(page, (await fixture(page.request, 'rsvp')).path);
 		await watchBlockedSubmits(page);
 
 		await rsvpSubmit(page).click();
@@ -496,7 +499,7 @@ test.describe('rsvp form', () => {
 
 	test('the testMode marker is forwarded', { tag: '@smoke' }, async ({ page }) => {
 		const bodies = await interceptForms(page);
-		await goto(page, '/rsvp/euphorbia');
+		await goto(page, (await fixture(page.request, 'rsvp')).path);
 		await fillRsvp(page);
 		await markLikeTheProbe(page, '#rsvp-email');
 
@@ -508,7 +511,8 @@ test.describe('rsvp form', () => {
 
 	test('GA4 hears nothing until the ingest answers 2xx', { tag: '@smoke' }, async ({ page }) => {
 		const held = await holdForms(page);
-		await goto(page, '/rsvp/euphorbia');
+		const rsvp = await fixture(page.request, 'rsvp');
+		await goto(page, rsvp.path);
 		await fillRsvp(page);
 
 		await rsvpSubmit(page).click();
@@ -521,7 +525,7 @@ test.describe('rsvp form', () => {
 		await expect.poll(async () => (await submissionEvents(page)).length).toBe(1);
 		const [pushed] = await submissionEvents(page);
 		expect(pushed.event).toBe('rsvp_submitted');
-		expect(pushed.exhibition_uid).toBe('euphorbia');
+		expect(pushed.exhibition_uid).toBe(rsvp.uid);
 	});
 });
 
@@ -549,7 +553,7 @@ test.describe('inside a real <form>', () => {
 		expect(connect.size).toBe('12px');
 		expect(connect.overflow).toBe('visible');
 
-		await page.goto('/rsvp/euphorbia');
+		await page.goto((await fixture(page.request, 'rsvp')).path);
 		const rsvp = await rsvpSubmit(page).evaluate((el) => getComputedStyle(el).fontFamily);
 		expect(rsvp).toContain('commuters-sans');
 	});
@@ -562,7 +566,7 @@ test.describe('inside a real <form>', () => {
 
 	for (const { name, path, fill, submit } of [
 		{ name: 'contact', path: '/contact', fill: fillContact, submit: contactSubmit },
-		{ name: 'rsvp', path: '/rsvp/euphorbia', fill: fillRsvp, submit: rsvpSubmit }
+		{ name: 'rsvp', path: 'rsvp', fill: fillRsvp, submit: rsvpSubmit }
 	]) {
 		test(
 			`a ${name} submit before hydration never puts the visitor’s details in the URL`,
@@ -570,7 +574,7 @@ test.describe('inside a real <form>', () => {
 			async ({ browser }) => {
 				const context = await browser.newContext({ javaScriptEnabled: false });
 				const page = await context.newPage();
-				await page.goto(path);
+				await page.goto(await pathOf(page.request, path));
 				await fill(page);
 				await submit(page)
 					.click({ force: true, timeout: 2000 })
@@ -601,7 +605,7 @@ test.describe('UTMs from the landing page', () => {
 		async ({ page }) => {
 			const bodies = await interceptForms(page);
 			await goto(page, `/?${LANDING}`);
-			await goto(page, '/artists/theo-hirschfield');
+			await goto(page, (await fixture(page.request, 'artist')).path);
 			expect(page.url()).not.toContain('utm_');
 			const card = page.locator('button[aria-label^="View "]').first();
 			await card.scrollIntoViewIfNeeded();

@@ -16,13 +16,13 @@ import { test, expect, type Page } from '@playwright/test';
 // geometry, the trigger is the same attribute write, so all three are covered here.
 const PAGES = ['/', '/about', '/artists'];
 
-// The NameRevealOnHover wrapper signature: an <a>/<button> holding the name image,
-// with `w-fit` and the component's `ease-fast-slow` easing. Two earlier attempts at
-// this got it wrong and are worth not repeating — hunting by geometry found nothing
-// in CI (the list sits lower there than locally), and matching on `brightness-0`
-// also caught the nav logo, so `.first()` scrolled to a header element that was
-// already in view and the names stayed below the fold.
-const NAME = 'a.ease-fast-slow.w-fit:has(img), button.ease-fast-slow.w-fit:has(img)';
+// A name is a link or button in the NameList slice whose content is the name image.
+// Three earlier attempts are worth not repeating — hunting by geometry found nothing
+// in CI (the list sits lower there than locally), matching on `brightness-0` also
+// caught the nav logo, so `.first()` scrolled to a header element that was already in
+// view and the names stayed below the fold, and the component's own classes would
+// report a missing fixture the day somebody restyles it (#109).
+const NAME = 'section[data-slice-type="name_list"] :is(a, button):has(img)';
 
 /** Walk the list once so every lazy image loads before the observer is installed —
  *  an image arriving mid-test is a real shift, just not the one under test. */

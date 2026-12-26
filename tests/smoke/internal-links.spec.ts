@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pathOf } from './fixtures';
 
 // Every top-level page must be reachable by a crawler that does not run JavaScript.
 //
@@ -16,18 +17,19 @@ import { test, expect } from '@playwright/test';
 const MUST_BE_LINKED = ['/about', '/advisory', '/contact', '/artists', '/exhibitions'];
 
 // A representative page from each route family; the footer ships on all of them.
-const PAGES = ['/', '/about', '/exhibitions/awakening', '/artists/theo-hirschfield'];
+const PAGES = ['/', '/about', 'exhibition', 'artist'];
 
-for (const path of PAGES) {
+for (const target of PAGES) {
 	test(
-		`${path}: server-rendered HTML links to every top-level page`,
+		`${target}: server-rendered HTML links to every top-level page`,
 		{ tag: '@smoke' },
 		async ({ request }) => {
+			const path = await pathOf(request, target);
 			const res = await request.get(path);
 			expect(res.status(), `${path} should load`).toBe(200);
 			const html = await res.text();
 
-			const missing = MUST_BE_LINKED.filter((target) => !new RegExp(`href="${target}"`).test(html));
+			const missing = MUST_BE_LINKED.filter((target) => !html.includes(`href="${target}"`));
 			expect(missing, `${path} has no server-rendered link to these`).toEqual([]);
 		}
 	);

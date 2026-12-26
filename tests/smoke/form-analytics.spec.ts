@@ -13,6 +13,7 @@
 // exactly what the site pushed and nothing a container replayed.
 
 import { test, expect, type Page } from '@playwright/test';
+import { fixture } from './fixtures';
 
 type Pushed = Record<string, unknown>;
 
@@ -60,7 +61,8 @@ test.describe('form submission analytics', () => {
 		{ tag: '@smoke' },
 		async ({ page }) => {
 			await interceptForms(page);
-			await goto(page, '/rsvp/euphorbia');
+			const rsvp = await fixture(page.request, 'rsvp');
+			await goto(page, rsvp.path);
 			await fillRsvp(page, '3');
 
 			await rsvpSubmit(page).click();
@@ -74,7 +76,7 @@ test.describe('form submission analytics', () => {
 			// copied across verbatim this reads as the exhibition title instead.
 			expect(pushed.event).toBe('rsvp_submitted');
 			expect(pushed.form_type).toBe('rsvp');
-			expect(pushed.exhibition_uid).toBe('euphorbia');
+			expect(pushed.exhibition_uid).toBe(rsvp.uid);
 			// A number, not "3" — so GA4 can sum expected heads rather than group them.
 			expect(pushed.guests).toBe(3);
 		}
@@ -84,7 +86,7 @@ test.describe('form submission analytics', () => {
 	// two tests apart; it fires in both.
 	test('a failed RSVP announces nothing', { tag: '@smoke' }, async ({ page }) => {
 		await interceptForms(page, [500]);
-		await goto(page, '/rsvp/euphorbia');
+		await goto(page, (await fixture(page.request, 'rsvp')).path);
 		await fillRsvp(page);
 
 		await rsvpSubmit(page).click();
@@ -99,7 +101,7 @@ test.describe('form submission analytics', () => {
 		{ tag: '@smoke' },
 		async ({ page }) => {
 			await interceptForms(page);
-			await goto(page, '/rsvp/euphorbia');
+			await goto(page, (await fixture(page.request, 'rsvp')).path);
 			await fillRsvp(page);
 
 			await rsvpSubmit(page).click();

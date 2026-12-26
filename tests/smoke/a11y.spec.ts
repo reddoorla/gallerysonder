@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { pathOf } from './fixtures';
 import { smokeRoutes } from './routes';
 
 // Accessibility gate over REAL routes.
@@ -40,8 +41,9 @@ for (const route of smokeRoutes) {
 			// sees it. The consent bar has its own axe scan in cookie-consent.spec.ts.
 			await page.addInitScript(() => window.localStorage.setItem('cookieConsent', 'false'));
 			await page.clock.install();
-			const res = await page.goto(route.path, { waitUntil: 'load' });
-			expect(res?.status(), `${route.path} should load`).toBe(route.expectStatus ?? 200);
+			const path = await pathOf(page.request, route.path);
+			const res = await page.goto(path, { waitUntil: 'load' });
+			expect(res?.status(), `${path} should load`).toBe(route.expectStatus ?? 200);
 			// Hydration first: the reveal timers are armed during it.
 			await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
 			// Fire the reveal timers (500/1000 ms setTimeouts in the route pages)
@@ -63,7 +65,7 @@ for (const route of smokeRoutes) {
 			if (results.incomplete.length > 0) {
 				// Reported, never failed — see the header note.
 				console.log(
-					`[a11y] ${route.path} needs-review: ${results.incomplete
+					`[a11y] ${path} needs-review: ${results.incomplete
 						.map((r) => `${r.id}×${r.nodes.length}`)
 						.join(', ')}`
 				);
@@ -73,7 +75,7 @@ for (const route of smokeRoutes) {
 				(v) =>
 					`${v.impact}/${v.id} ×${v.nodes.length} — ${v.help}\n    ${v.nodes[0]?.target.join(' ')}`
 			);
-			expect(violations, `axe violations on ${route.path}`).toEqual([]);
+			expect(violations, `axe violations on ${path}`).toEqual([]);
 		}
 	);
 }

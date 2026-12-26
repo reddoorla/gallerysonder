@@ -119,6 +119,15 @@ test.describe('cookie consent bar', () => {
 				// Both choices are real buttons.
 				await expect(bar(page).getByRole('button', { name: 'Accept' })).toBeVisible();
 				await expect(bar(page).getByRole('button', { name: 'Necessary only' })).toBeVisible();
+			}
+		);
+
+		test(
+			`never covers the focused footer link at ${viewport.width} wide`,
+			{ tag: '@nightly' },
+			async ({ page }) => {
+				await page.setViewportSize(viewport);
+				await openWithBar(page);
 
 				// A link sitting under the bar is scrolled clear of it when Tab reaches
 				// it (WCAG 2.4.11), rather than taking focus where no one can see it.

@@ -36,7 +36,7 @@ export async function load({ params, fetch, cookies, depends }) {
 export async function entries() {
 	const client = createClient();
 	const pages = await client.getAllByType('page');
-	return pages.map((page) => {
-		return { uid: page.uid };
-	});
+	// /privacy belongs to a page of the site's own. A Prismic page with that uid would fail every
+	// build: kit refuses an entry that another route answers.
+	return pages.filter((page) => page.uid !== 'privacy').map((page) => ({ uid: page.uid }));
 }
