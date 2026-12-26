@@ -26,10 +26,11 @@ const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
 /** The page answers the wheel. It is on its way from another page or an overlay, so a wheel event
  *  can come too early: turn it again until the page moves. */
 async function expectScrolls(page: Page, message: string) {
-	const before = await scrollY(page);
 	await expect(async () => {
+		// Read anew each time, and only a rise counts: arriving on a page resets its scroll to 0.
+		const before = await scrollY(page);
 		await page.mouse.wheel(0, 600);
-		await expect.poll(() => scrollY(page), { message, timeout: 1000 }).not.toBe(before);
+		await expect.poll(() => scrollY(page), { message, timeout: 1000 }).toBeGreaterThan(before);
 	}).toPass({ timeout: 15_000 });
 }
 
@@ -111,8 +112,11 @@ test.describe('body scroll lock', () => {
 			// and reset the lock regardless, hiding the bug. It must also be to a
 			// DIFFERENT route, or nothing unmounts.
 			await page.getByLabel('Toggle navigation menu').click();
-			await page.locator('#main-nav a[href="/contact"]').first().click();
-			await page.waitForURL('**/contact');
+			const link = page.locator(`#main-nav a[href^="/"]:not([href="/"], [href="${path}"])`).first();
+			const href = await link.getAttribute('href');
+			await link.click();
+			await page.waitForURL(`**${href}`);
+			await expect.poll(() => scrollY(page)).toBe(0);
 
 			await expectScrolls(
 				page,

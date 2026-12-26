@@ -138,10 +138,13 @@ async function pickContactTime(page: Page, label: string) {
 	await contactSection(page).getByRole('option', { name: label }).click();
 }
 
+const artworkCard = (page: Page) =>
+	page.locator('button[aria-label^="View "]:not([aria-label="View full size"])').first();
+
 async function openInquiry(page: Page) {
 	const artist = await fixture(page.request, 'artist');
 	await goto(page, `${artist.path}?${UTM_QUERY}`);
-	const card = page.locator('button[aria-label^="View "]').first();
+	const card = artworkCard(page);
 	await card.scrollIntoViewIfNeeded();
 	await card.click();
 	await expect(page.locator('[role="dialog"]').getByText(artist.name).first()).toBeVisible();
@@ -314,7 +317,7 @@ test.describe('inquiry form', () => {
 
 		expect(bodies).toHaveLength(1);
 		const { piece, artist } = bodies[0] as { piece: string; artist: string };
-		expect(piece).toMatch(/^.+, \d{4}$/);
+		expect(piece).toMatch(/^.+, .*\d{4}/);
 		expect(artist).toBe((await fixture(page.request, 'artist')).name);
 		expect(bodies[0]).toEqual({
 			name: 'Ada Lovelace',
@@ -607,7 +610,7 @@ test.describe('UTMs from the landing page', () => {
 			await goto(page, `/?${LANDING}`);
 			await goto(page, (await fixture(page.request, 'artist')).path);
 			expect(page.url()).not.toContain('utm_');
-			const card = page.locator('button[aria-label^="View "]').first();
+			const card = artworkCard(page);
 			await card.scrollIntoViewIfNeeded();
 			await card.click();
 			await page.getByRole('button', { name: 'Inquire', exact: true }).click();

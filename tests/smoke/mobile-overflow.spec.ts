@@ -2,6 +2,8 @@
 // width in JS cannot: it serves every phone its first guess (#143).
 
 import { test, expect } from '@playwright/test';
+import { isFilled } from '@prismicio/client';
+import type { ImageGallerySlice } from '../../prismicio-types';
 import { published } from './fixtures';
 
 test.describe('without JavaScript', () => {
@@ -9,8 +11,6 @@ test.describe('without JavaScript', () => {
 
 	for (const width of [320, 390]) {
 		test(`no text in a gallery is cut at ${width} wide`, { tag: '@nightly' }, async ({ page }) => {
-			const [home] = (await published(page.request, 'page')).filter((doc) => doc.uid === 'home');
-			expect(home, 'Prismic has no page called home').toBeTruthy();
 			await page.setViewportSize({ width, height: 844 });
 			await page.goto('/');
 
@@ -41,4 +41,39 @@ test.describe('without JavaScript', () => {
 			expect(cut, 'text that runs past its edge').toEqual([]);
 		});
 	}
+
+	// Both of a list's layouts are in the page, and one shows: neither would lose the exhibition,
+	// both would show it twice.
+	test(
+		'a list gallery shows each picture once at any width',
+		{ tag: '@nightly' },
+		async ({ page }) => {
+			const lists = (await published(page.request, 'exhibit')).flatMap((doc) =>
+				(doc.data.slices as { slice_type: string }[])
+					.filter((slice): slice is ImageGallerySlice => slice.slice_type === 'image_gallery')
+					.map(({ primary, items }, nth) => ({
+						path: `/exhibitions/${doc.uid}`,
+						nth,
+						primary,
+						items
+					}))
+					.filter(({ primary }) => primary.islist && !primary.hide && !primary.show_more_button)
+					.filter(({ items }) => items.length > 1)
+					.filter(({ items }) => items.every((item) => isFilled.image(item.image)))
+			);
+			const [list] = lists;
+			expect(list, 'Prismic has no exhibition with a list gallery of pictures').toBeTruthy();
+			const { path, nth, items } = list!;
+			for (const width of [390, 768, 769, 1280]) {
+				await page.setViewportSize({ width, height: 844 });
+				await page.goto(path);
+				const shown = await page
+					.locator('section[data-slice-type="image_gallery"]')
+					.nth(nth)
+					.locator('img[src*="prismic"]')
+					.evaluateAll((imgs) => imgs.filter((img) => img.getClientRects().length).length);
+				expect(shown, `pictures on ${path} at ${width} wide`).toBe(items.length);
+			}
+		}
+	);
 });

@@ -48,7 +48,7 @@ export async function published<T extends AllDocumentTypes['type']>(
 const openArtworks = (doc: ArtistDocument | ExhibitDocument) =>
 	(doc.data.slices as ExhibitDocument['data']['slices'][number][])
 		.filter((slice): slice is ImageGallerySlice => slice.slice_type === 'image_gallery')
-		.filter((slice) => slice.primary.will_open)
+		.filter((slice) => slice.primary.will_open && !slice.primary.hide)
 		.flatMap((slice) => slice.items)
 		.filter((item) => !isFilled.link(item.link))
 		.map((item) => (isFilled.contentRelationship(item.artwork) ? item.artwork.id : null));
@@ -61,16 +61,22 @@ const artistIds = (artworks: ArtworkDocument[]) =>
 		])
 	);
 
-/** An artist whose page opens with one of their own artworks. */
+/** An artist whose first tile is an artwork of their own, with the title and year the inquiry sends. */
 async function artist(request: APIRequestContext) {
 	const [artists, artworks] = await Promise.all([
 		published(request, 'artist'),
 		published(request, 'artwork')
 	]);
-	const artistOf = artistIds(artworks);
 	return artists.find((doc) => {
-		const [first] = openArtworks(doc);
-		return doc.data.full_name && first && artistOf.get(first) === doc.id;
+		const [id] = openArtworks(doc);
+		const first = artworks.find((artwork) => artwork.id === id)?.data;
+		return (
+			doc.data.full_name &&
+			first?.title &&
+			first.year &&
+			isFilled.contentRelationship(first.artist) &&
+			first.artist.id === doc.id
+		);
 	});
 }
 
@@ -129,7 +135,7 @@ const FIXTURES = {
 			)
 	},
 	artist: {
-		needs: 'an artist whose page opens with one of their own artworks',
+		needs: 'an artist whose page opens with an artwork of their own that has a title and a year',
 		route: '/artists/',
 		pick: artist
 	}

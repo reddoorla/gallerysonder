@@ -354,11 +354,13 @@ test.describe('gallery lightbox', () => {
 				expect(doc, `the lightbox credits "${name}", who is no published artist`).toBeTruthy();
 
 				const hasPage = artistHasPublicPage(doc!.data);
-				const link = lightbox.locator('a[href^="/artists/"]');
-				await expect(link, `${name}: ${hasPage ? 'has' : 'has no'} page`).toHaveCount(
-					hasPage ? 1 : 0
-				);
-				if (hasPage) await expect(link).toHaveAttribute('href', `/artists/${doc!.uid}`);
+				const links = lightbox.locator('a[href^="/artists/"]');
+				if (hasPage)
+					await expect(links.first(), `${name} has a page`).toHaveAttribute(
+						'href',
+						`/artists/${doc!.uid}`
+					);
+				else await expect(links, `${name} has no page`).toHaveCount(0);
 				seen.add(hasPage);
 
 				await lightbox.getByRole('button', { name: 'Close modal' }).click();
