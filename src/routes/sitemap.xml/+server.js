@@ -5,6 +5,7 @@ import { createClient } from '$lib/prismicio';
 // Importing it here keeps the sitemap in lockstep with canonical/og/JSON-LD.
 import { SITE_URL } from '$lib/site';
 import { artistHasPublicPage } from '$lib/utils/prismic';
+import { PRIVACY_PATH, PRIVACY_POLICY_DRAFT } from '$lib/privacy/policy';
 
 // Prerendered alongside the rest of the site, so it's a static file Netlify serves.
 export const prerender = true;
@@ -66,6 +67,12 @@ export async function GET({ fetch }) {
 		urls.push(
 			`	<url>\n		<loc>${loc}</loc>${lastmod ? `\n		<lastmod>${lastmod}</lastmod>` : ''}\n	</url>`
 		);
+	}
+
+	// The one page with no Prismic document behind it. Advertised only once the
+	// policy is final: while it is a draft it is `noindex`, and the two must agree.
+	if (!PRIVACY_POLICY_DRAFT) {
+		urls.push(`	<url>\n		<loc>${SITE_URL}${PRIVACY_PATH}</loc>\n	</url>`);
 	}
 
 	const body = `<?xml version="1.0" encoding="UTF-8"?>

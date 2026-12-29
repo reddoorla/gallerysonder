@@ -279,4 +279,12 @@ test.describe('cookie consent bar', () => {
 			.analyze();
 		expect(results.violations.map((v) => `${v.impact}/${v.id}: ${v.help}`)).toEqual([]);
 	});
+
+	test('links to the privacy policy', { tag: '@smoke' }, async ({ page }) => {
+		await openWithBar(page);
+		await expect(bar(page).getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute(
+			'href',
+			'/privacy'
+		);
+	});
 });
