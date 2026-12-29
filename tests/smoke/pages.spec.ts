@@ -1,4 +1,5 @@
 import { test, expect, type Page, type ConsoleMessage } from '@playwright/test';
+import { pathOf } from './fixtures';
 import { smokeRoutes } from './routes';
 
 // Console messages we don't care about. Add patterns here only after seeing them
@@ -40,20 +41,21 @@ for (const route of smokeRoutes) {
 		{ tag: '@smoke' },
 		async ({ page }) => {
 			const errors = attachConsoleWatcher(page);
-			const response = await page.goto(route.path, {
+			const path = await pathOf(page.request, route.path);
+			const response = await page.goto(path, {
 				waitUntil: 'domcontentloaded'
 			});
-			expect(response?.status(), `HTTP status for ${route.path}`).toBe(route.expectStatus ?? 200);
+			expect(response?.status(), `HTTP status for ${path}`).toBe(route.expectStatus ?? 200);
 			if (route.hydrationMarker) {
 				await expect(
 					page.locator(route.hydrationMarker),
-					`hydration marker "${route.hydrationMarker}" on ${route.path}`
+					`hydration marker "${route.hydrationMarker}" on ${path}`
 				).toBeVisible();
 			}
 			// The marker shows render, not hydration: wait for the root layout's
 			// onMount, so an error thrown while hydrating is in `errors` (review round 4).
 			await page.locator('html[data-hydrated]').waitFor({ state: 'attached' });
-			expect(errors, `console errors on ${route.path}`).toEqual([]);
+			expect(errors, `console errors on ${path}`).toEqual([]);
 		}
 	);
 }

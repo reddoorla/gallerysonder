@@ -51,11 +51,11 @@ masthead, a back button and an arrow on a button cost the developer five gutted
 tests (roalson-interests#251), and not one of the five reds was a bug. The suite
 is tiered by what a red _means_ (the tiers come from reddoor-starter#180):
 
-| Tier                | Command                                     | Runs                                          | Holds                                                                                                                                      |
-| ------------------- | ------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Gate** (contract) | `pnpm test:smoke` (Playwright `@smoke`)     | every PR, in the shared workflow's smoke step | what a client would call a bug: links and their targets, the forms and their payloads, keyboard and focus, no-JS, data, SEO, the axe scans |
-| **Nightly**         | `pnpm test:nightly` (Playwright `@nightly`) | `nightly.yml`, never blocks a merge           | the scroll-lock specs, the name-list hover and the lightbox-link crawl: real behaviour, but they wait on a clock                           |
-| **Scaffold**        | `pnpm test:scaffold` (`pnpm test:e2e`: all) | on demand, while building                     | comp geometry, pixel and computed-style pins: the hero baseline, the form button typeface and the Subscribe arrow                          |
+| Tier                | Command                                     | Runs                                          | Holds                                                                                                                                                                                                                                      |
+| ------------------- | ------------------------------------------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Gate** (contract) | `pnpm test:smoke` (Playwright `@smoke`)     | every PR, in the shared workflow's smoke step | what a client would call a bug: links and their targets, the forms and their payloads, keyboard and focus, no-JS, data, SEO, the axe scans                                                                                                 |
+| **Nightly**         | `pnpm test:nightly` (Playwright `@nightly`) | `nightly.yml`, never blocks a merge           | the lightbox closed mid-open, the name-list hover, the lightbox-link crawl, text a phone or the consent bar cuts off, and an RSVP offer on some page: real behaviour, but it waits on a clock, measures the page or depends on the content |
+| **Scaffold**        | `pnpm test:scaffold` (`pnpm test:e2e`: all) | on demand, while building                     | comp geometry, pixel and computed-style pins: the hero baseline, the form button typeface and the Subscribe arrow                                                                                                                          |
 
 `pnpm test` (node --test and vitest) is unchanged and still never runs
 Playwright. Unit tests run in the shared "Test (if present)" step, and
@@ -85,6 +85,10 @@ scans only the two synthetic `/dev` fixture routes (`/dev/a11y-fixtures` and
   sleeps, no frame counting, no animation windows, no `boundingBox`, no
   computed-style colour or size, and no element count a new button would
   change.
+- **Tests name no artist, exhibition, essay, news or rsvp.** `tests/smoke/fixtures.ts` picks one that is
+  published when the suite runs (`fixture(request, 'rsvp')`), and says which kind
+  is missing when none is. A named uid goes red on somebody else's PR the day an
+  editor renames it.
 - **A flaky timing test leaves the gate; its window does not widen.** Tag it
   `{ tag: '@nightly' }` instead of `@smoke`, or delete it if it guards nothing
   a client would notice. A nightly test whose sleep is replaced by a wait on a

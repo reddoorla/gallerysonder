@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { pathOf } from './fixtures';
 
 // Link integrity. Every case here shipped to production at least once, and none of
 // them showed up as an error anywhere: a dead call-to-action, an anchor with an
@@ -6,16 +7,10 @@ import { test, expect, type Page } from '@playwright/test';
 // they get caught is by asserting on the markup.
 
 /** Routes that render CMS-driven links and are stable enough to assert against. */
-const LINKED_ROUTES = [
-	'/',
-	'/about',
-	'/advisory',
-	'/contact',
-	'/exhibitions',
-	'/exhibitions/awakening'
-];
+const LINKED_ROUTES = ['/', '/about', '/advisory', '/contact', '/exhibitions', 'exhibition'];
 
-async function goto(page: Page, path: string) {
+async function goto(page: Page, target: string) {
+	const path = await pathOf(page.request, target);
 	const res = await page.goto(path, { waitUntil: 'domcontentloaded' });
 	expect(res?.status(), `${path} should load`).toBe(200);
 }
@@ -61,8 +56,9 @@ for (const path of LINKED_ROUTES) {
 // The per-route check above passes on a page with no RSVP at all, so on its own it
 // would go quiet if RSVPs disappeared site-wide. This is the content guard: it does
 // not care WHICH page hosts the CTA, only that the gallery is still offering one
-// somewhere, so routine editorial rotation stays green and a real regression does not.
-test('the site still offers an RSVP somewhere', { tag: '@smoke' }, async ({ page }) => {
+// somewhere, so routine editorial rotation stays green. Between shows it is red with nothing
+// broken, so it is nightly and holds up no merge.
+test('the site still offers an RSVP somewhere', { tag: '@nightly' }, async ({ page }) => {
 	const found: string[] = [];
 	for (const path of LINKED_ROUTES) {
 		await goto(page, path);
@@ -93,7 +89,7 @@ for (const path of LINKED_ROUTES) {
 }
 
 test('rsvp event pages give every image an alt attribute', { tag: '@smoke' }, async ({ page }) => {
-	await goto(page, '/rsvp/euphorbia');
+	await goto(page, 'rsvp');
 
 	// PrismicImage emits NO alt attribute at all when the CMS alt is null unless the
 	// call site passes fallbackAlt — axe rates a missing alt critical, and most of

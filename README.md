@@ -29,7 +29,7 @@ which ones fail silently when unset.
 | `pnpm format`        | Prettier write                                                               |
 | `pnpm test`          | The kit 3 config and env-declaration gate (`node --test`), then `vitest run` |
 | `pnpm test:smoke`    | Playwright `@smoke` gate (contract tests) against a dev server               |
-| `pnpm test:nightly`  | Playwright `@nightly` tier: real behaviour that waits on a clock             |
+| `pnpm test:nightly`  | Playwright `@nightly` tier: real behaviour that cannot gate a merge          |
 | `pnpm test:scaffold` | Playwright tests not tagged `@smoke`: comp geometry and timing pins          |
 | `pnpm test:e2e`      | The whole Playwright suite                                                   |
 | `pnpm prismic:gen`   | Regenerate the Prismic types and slice index                                 |
@@ -54,7 +54,8 @@ src/lib/components/   Shared UI (Nav, Footer, Gallery, Lightbox, …)
 src/lib/utils/        Pure helpers — the ones with tests worth reading
 src/routes/[[preview=preview]]/   Every content route, preview-aware
 src/routes/sitemap.xml/           Prerendered sitemap
-tests/smoke/          Playwright specs; `routes.ts` is the per-site route manifest
+tests/smoke/          Playwright specs; `routes.ts` is the per-site route manifest, `fixtures.ts`
+                      picks the Prismic documents they run on
 ```
 
 Two places must stay in sync when a Prismic document type gains a public route: the

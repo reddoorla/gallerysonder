@@ -33,10 +33,12 @@ export async function load({ params, fetch, cookies, depends }) {
 	};
 }
 
+// Addresses of the site's own: /slice-simulator, and /privacy once its page lands (#192). A Prismic
+// page with one of these uids would fail every build: kit refuses an entry another route answers.
+const RESERVED_UIDS = new Set(['privacy', 'slice-simulator']);
+
 export async function entries() {
 	const client = createClient();
 	const pages = await client.getAllByType('page');
-	return pages.map((page) => {
-		return { uid: page.uid };
-	});
+	return pages.filter((page) => !RESERVED_UIDS.has(page.uid)).map((page) => ({ uid: page.uid }));
 }

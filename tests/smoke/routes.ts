@@ -14,7 +14,7 @@
 // `html[data-hydrated]` for that.
 
 export type SmokeRoute = {
-	/** Route path to visit, e.g. "/" or "/about". */
+	/** Route path to visit, e.g. "/" or "/about", or the kind of fixture (fixtures.ts) to visit. */
 	path: string;
 	/** Human-readable label used in the test title. */
 	name: string;
@@ -31,10 +31,8 @@ export type SmokeRoute = {
 // CI's a11y audit only ever scanned two synthetic fixture routes, and the only real
 // page under any gate was the homepage.
 //
-// Paths are deliberately concrete rather than sampled from the sitemap: a fixed
-// list fails loudly when a page is renamed, where a sampled one would quietly test
-// something else. Content-dependent, so a Prismic rename reds CI — that is the same
-// bargain sitemap.spec.ts already makes.
+// The document pages name a kind from fixtures.ts, not a uid: a uid turned the gate red
+// on an unrelated PR when an editor unpublished or renamed that document (#110).
 export const smokeRoutes: SmokeRoute[] = [
 	{ path: '/', name: 'home', hydrationMarker: 'footer' },
 	{ path: '/about', name: 'about', hydrationMarker: 'footer' },
@@ -42,9 +40,9 @@ export const smokeRoutes: SmokeRoute[] = [
 	{ path: '/contact', name: 'contact', hydrationMarker: 'footer' },
 	{ path: '/artists', name: 'artists index', hydrationMarker: 'footer' },
 	{ path: '/exhibitions', name: 'exhibitions index', hydrationMarker: 'footer' },
-	{ path: '/exhibitions/awakening', name: 'exhibition', hydrationMarker: 'footer' },
-	{ path: '/artists/theo-hirschfield', name: 'artist', hydrationMarker: 'footer' },
-	{ path: '/essays/interstitial-essay', name: 'essay', hydrationMarker: 'footer' },
+	{ path: 'exhibition', name: 'exhibition', hydrationMarker: 'footer' },
+	{ path: 'artist', name: 'artist', hydrationMarker: 'footer' },
+	{ path: 'essay', name: 'essay', hydrationMarker: 'footer' },
 	// The rsvp pages are standalone landing pages — one <section>, no nav and no
 	// footer — so `footer` is not a valid marker here. Its email field is. Worth
 	// knowing: a visitor arriving from an invite has no link into the rest of the
@@ -53,7 +51,7 @@ export const smokeRoutes: SmokeRoute[] = [
 	// Scoped to #main-content so the marker is the rsvp form's own email field, not
 	// the newsletter overlay's, which the layout mounts on every page.
 	{
-		path: '/rsvp/euphorbia',
+		path: 'rsvp',
 		name: 'rsvp event',
 		hydrationMarker: '#main-content input[type="email"]'
 	}

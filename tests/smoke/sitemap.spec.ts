@@ -18,31 +18,7 @@ import { test, expect, type APIRequestContext, type Page } from '@playwright/tes
 // The same predicate the route, the sitemap and the lightbox use. Imported rather
 // than restated so a test can't quietly disagree with the code it guards.
 import { artistHasPublicPage } from '../../src/lib/utils/prismic';
-
-const PRISMIC_API = 'https://gallerysonder.cdn.prismic.io/api/v2';
-
-/** Every published artist document, straight from the CMS. */
-async function artistDocs(request: APIRequestContext) {
-	const meta = await (await request.get(PRISMIC_API)).json();
-	const ref = meta.refs.find((r: { isMasterRef: boolean }) => r.isMasterRef).ref;
-	const q = encodeURIComponent('[[at(document.type,"artist")]]');
-	const docs: { uid: string; data: Record<string, unknown> }[] = [];
-	for (let page = 1; ; page++) {
-		const res = await request.get(
-			`${PRISMIC_API}/documents/search?ref=${encodeURIComponent(ref)}&q=${q}&pageSize=100&page=${page}`
-		);
-		const body = await res.json();
-		docs.push(...body.results);
-		if (page >= body.total_pages) break;
-	}
-	return docs;
-}
-
-// An exhibition whose gallery mixes built-out artists with roster stubs, so
-// opening its artworks exercises both branches of the lightbox's artist link.
-// If the content changes so it holds no stubs, this degrades to the weaker (but
-// still valid) check that no artist link it does render is dead.
-const MIXED_EXHIBITION = '/exhibitions/keeping-things-whole';
+import { fixture, published } from './fixtures';
 
 async function sitemapPaths(request: APIRequestContext): Promise<string[]> {
 	const res = await request.get('/sitemap.xml');
@@ -145,7 +121,7 @@ test.describe('artist routes', () => {
 			// uid list, which would go stale the first time an editor fills a stub in
 			// and fail for the wrong reason.
 			test.setTimeout(120_000);
-			const docs = await artistDocs(request);
+			const docs = await published(request, 'artist');
 			expect(docs.length, 'no artist documents came back from Prismic').toBeGreaterThan(10);
 
 			const wrong: string[] = [];
@@ -166,7 +142,7 @@ test.describe('artist routes', () => {
 		'are listed in the sitemap if and only if they are served',
 		{ tag: '@smoke' },
 		async ({ request }) => {
-			const docs = await artistDocs(request);
+			const docs = await published(request, 'artist');
 			const listed = new Set(
 				(await sitemapPaths(request)).filter((p) => p.startsWith('/artists/'))
 			);
@@ -220,7 +196,7 @@ async function artistCreditsFromGallery(page: Page) {
 	// A gallery with `show_more_button` renders only its first FOUR tiles —
 	// Gallery.svelte gates on the loop index (`{#if !isTruncated || i < 4}`), not
 	// on scroll, so no amount of wheeling reveals the rest. Skipping this made the
-	// whole test vacuous: on this exhibition the first four artworks all credit
+	// whole test vacuous: on the exhibition it ran on the first four artworks all credit
 	// roster stubs, so `linked` came back empty and the dead-link assertion ran
 	// over nothing. The two artworks whose artists DO get a link sit at index 4
 	// and 5, behind the button.
@@ -289,7 +265,8 @@ test.describe('gallery lightbox', () => {
 			// CI has no `.env`, so the consent gate is live there and would swallow the
 			// tile clicks. Answer it up front the way the other specs do.
 			await page.addInitScript(() => window.localStorage.setItem('cookieConsent', 'false'));
-			await page.goto(MIXED_EXHIBITION, { waitUntil: 'networkidle' });
+			const { path } = await fixture(request, 'credited exhibition');
+			await page.goto(path, { waitUntil: 'networkidle' });
 
 			const { tileCount, opened, linked, unlinked } = await artistCreditsFromGallery(page);
 
@@ -298,7 +275,7 @@ test.describe('gallery lightbox', () => {
 			// artist gets a link. Each guard below is one of those failures; without
 			// them the dead-link assertion asserts over an empty array and passes while
 			// the page is broken.
-			expect(tileCount, `no artwork tiles on ${MIXED_EXHIBITION}`).toBeGreaterThan(0);
+			expect(tileCount, `no artwork tiles on ${path}`).toBeGreaterThan(0);
 			expect(opened, `no lightbox opened across ${tileCount} artwork tile(s)`).toBeGreaterThan(0);
 			expect(
 				linked.length + unlinked.length,
@@ -306,14 +283,14 @@ test.describe('gallery lightbox', () => {
 			).toBeGreaterThan(0);
 			expect(
 				linked.length,
-				`no artwork on ${MIXED_EXHIBITION} rendered a LINKED artist, so the assertion below ` +
-					`has nothing to check. Either the gallery is still truncated, or every artist on ` +
-					`this exhibition is now a roster stub — point MIXED_EXHIBITION at one that mixes both.`
+				`no artwork on ${path} rendered a LINKED artist, so the assertion below ` +
+					`has nothing to check. Either the gallery is still truncated, or no published ` +
+					`exhibition mixes artists with a page and roster stubs (fixtures.ts looks for one).`
 			).toBeGreaterThan(0);
 			expect(
 				unlinked.length,
-				`no artwork on ${MIXED_EXHIBITION} rendered an UNLINKED artist, so the stub branch of ` +
-					`the lightbox is not being exercised — point MIXED_EXHIBITION at one that mixes both.`
+				`no artwork on ${path} rendered an UNLINKED artist, so the stub branch of the lightbox ` +
+					`is not being exercised: no published exhibition mixes both kinds of artist.`
 			).toBeGreaterThan(0);
 
 			const statuses = await Promise.all(
@@ -329,18 +306,21 @@ test.describe('gallery lightbox', () => {
 	);
 
 	// The sleep-free half of the lightbox contract. The crawl above walks every
-	// tile with scroll loops and fixed sleeps, so it stays nightly; this opens
-	// tiles one at a time, each wait on a real signal (the dialog visible, the
-	// credit attached), until it has seen one linked and one stub artist. Without
-	// it, `{#if artistHasPublicPage(...)}` in Lightbox.svelte could become
+	// tile with scroll loops and fixed sleeps, and needs an exhibition that mixes
+	// both kinds of artist, so it stays nightly. This one opens tiles one at a time,
+	// each wait on a real signal (the dialog visible, the credit attached), until it
+	// has seen both kinds or run out of tiles, and holds each credit to the CMS.
+	// Without it, `{#if artistHasPublicPage(...)}` in Lightbox.svelte could become
 	// `{#if true}` (stub artists linking to pages that 404) with the gate green.
 	test(
-		'links a built-out artist and leaves a roster stub as plain text',
+		'links an artist who has a page, and leaves one who has none as plain text',
 		{ tag: '@smoke' },
 		async ({ page, request }) => {
 			test.setTimeout(120_000);
 			await page.addInitScript(() => window.localStorage.setItem('cookieConsent', 'false'));
-			await page.goto(MIXED_EXHIBITION, { waitUntil: 'networkidle' });
+			const { path } = await fixture(request, 'credited exhibition');
+			const artists = await published(request, 'artist');
+			await page.goto(path, { waitUntil: 'networkidle' });
 
 			const lightbox = page.getByRole('dialog', { name: 'Artwork details' });
 			const tiles = page
@@ -348,7 +328,7 @@ test.describe('gallery lightbox', () => {
 				.and(page.locator('button:not([aria-label="View full size"])'));
 
 			// A gallery with `show_more_button` renders only its first four tiles; the
-			// artworks whose artists get a link sit behind the button.
+			// artworks whose artists get a link can sit behind the button.
 			const showMore = page.getByRole('button', { name: /show more/i });
 			for (let i = 0; i < (await showMore.count()); i++) {
 				const before = await tiles.count();
@@ -357,11 +337,10 @@ test.describe('gallery lightbox', () => {
 			}
 
 			const tileCount = await tiles.count();
-			expect(tileCount, `no artwork tiles on ${MIXED_EXHIBITION}`).toBeGreaterThan(0);
+			expect(tileCount, `no artwork tiles on ${path}`).toBeGreaterThan(0);
 
-			let linked: string | null = null;
-			let stub: string | null = null;
-			for (let i = 0; i < tileCount && !(linked && stub); i++) {
+			const seen = new Set<boolean>();
+			for (let i = 0; i < tileCount && seen.size < 2; i++) {
 				await tiles.nth(i).scrollIntoViewIfNeeded();
 				await tiles.nth(i).click();
 				await expect(lightbox).toBeVisible();
@@ -370,26 +349,23 @@ test.describe('gallery lightbox', () => {
 				// the credit to be attached, then read which kind it is.
 				const credit = lightbox.locator('h5 b').first();
 				await expect(credit).toBeAttached();
-				const link = lightbox.locator('a[href^="/artists/"]');
-				if ((await link.count()) > 0) {
-					linked ??= await link.first().getAttribute('href');
-				} else {
-					stub ??= (await credit.innerText()).trim();
-				}
+				const name = (await credit.textContent())?.trim();
+				const doc = artists.find((artist) => artist.data.full_name?.trim() === name);
+				expect(doc, `the lightbox credits "${name}", who is no published artist`).toBeTruthy();
+
+				const hasPage = artistHasPublicPage(doc!.data);
+				const links = lightbox.locator('a[href^="/artists/"]');
+				if (hasPage)
+					await expect(links.first(), `${name} has a page`).toHaveAttribute(
+						'href',
+						`/artists/${doc!.uid}`
+					);
+				else await expect(links, `${name} has no page`).toHaveCount(0);
+				seen.add(hasPage);
 
 				await lightbox.getByRole('button', { name: 'Close modal' }).click();
 				await expect(lightbox).toBeHidden();
 			}
-
-			expect(
-				linked,
-				`no artwork on ${MIXED_EXHIBITION} credited a LINKED artist — point MIXED_EXHIBITION at one that mixes both`
-			).toBeTruthy();
-			expect(
-				stub,
-				`no artwork on ${MIXED_EXHIBITION} credited an UNLINKED roster stub — point MIXED_EXHIBITION at one that mixes both`
-			).toBeTruthy();
-			expect((await request.get(linked!)).status(), `${linked} should be a live page`).toBe(200);
 		}
 	);
 });

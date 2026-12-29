@@ -8,8 +8,7 @@
 // search result, by the client.
 
 import { test, expect, type APIRequestContext } from '@playwright/test';
-
-const PRISMIC_API = 'https://gallerysonder.cdn.prismic.io/api/v2';
+import { fixture, pathOf, published } from './fixtures';
 
 /** Only the parts of the emitted schema these tests actually assert on. */
 type OpeningHours = { dayOfWeek?: string; opens?: string; closes?: string };
@@ -108,13 +107,16 @@ test.describe('breadcrumb schema', () => {
 		'names the page rather than repeating its whole SEO title',
 		{ tag: '@smoke' },
 		async ({ request }) => {
-			const crumbs = ofType(await jsonLd(request, '/artists/theo-hirschfield'), 'BreadcrumbList');
+			const crumbs = ofType(
+				await jsonLd(request, (await fixture(request, 'artist')).path),
+				'BreadcrumbList'
+			);
 			expect(crumbs, 'no BreadcrumbList on an artist page').toBeTruthy();
 
 			const names = (crumbs!.itemListElement ?? []).map((i) => i.name ?? '');
 			expect(names[0]).toBe('Home');
 			expect(names).toContain('Artists');
-			// The <title> is "Theo Hirschfield | Contemporary Artist | Gallery Sonder";
+			// The <title> is "<name> | Contemporary Artist | Gallery Sonder";
 			// the crumb must be the leading name, not the full keyword string.
 			expect(names.at(-1), 'the last crumb should be the page name alone').not.toContain('|');
 		}
@@ -124,12 +126,9 @@ test.describe('breadcrumb schema', () => {
 		// The failure this exists for: /essays, /news and /rsvp have no index route,
 		// so a breadcrumb built by naively splitting the path publishes a dead middle
 		// crumb. Checked on an essay precisely because that is the path that breaks.
-		const paths = [
-			'/about',
-			'/exhibitions/awakening',
-			'/artists/theo-hirschfield',
-			'/essays/interstitial-essay'
-		];
+		const paths = await Promise.all(
+			['/about', 'exhibition', 'artist', 'essay'].map((target) => pathOf(request, target))
+		);
 		const dead: string[] = [];
 
 		for (const path of paths) {
@@ -158,19 +157,8 @@ test.describe('breadcrumb schema', () => {
 });
 
 test.describe('rsvp pages', () => {
-	/** Every published rsvp document, straight from the CMS. */
-	async function rsvpUids(request: APIRequestContext): Promise<string[]> {
-		const meta = await (await request.get(PRISMIC_API)).json();
-		const ref = meta.refs.find((r: { isMasterRef: boolean }) => r.isMasterRef).ref;
-		const q = encodeURIComponent('[[at(document.type,"rsvp")]]');
-		const res = await request.get(
-			`${PRISMIC_API}/documents/search?ref=${encodeURIComponent(ref)}&q=${q}&pageSize=100`
-		);
-		return (await res.json()).results.map((doc: { uid: string }) => doc.uid);
-	}
-
 	test('are withheld from search but still crawlable', { tag: '@smoke' }, async ({ request }) => {
-		const uids = await rsvpUids(request);
+		const uids = (await published(request, 'rsvp')).map((doc) => doc.uid);
 		expect(uids.length, 'no rsvp documents came back from Prismic').toBeGreaterThan(0);
 
 		const missing: string[] = [];
@@ -217,7 +205,7 @@ test.describe('titles', () => {
 			// The cleanup this whole change is about. Whether a result named the gallery
 			// used to depend on whether an editor had filled meta_title on that document:
 			// /artists/anthony-james read "Anthony James | Contemporary Artist | Gallery
-			// Sonder" while /artists/theo-hirschfield read a bare "Theo Hirschfield".
+			// Sonder" while another artist's page read a bare name.
 			//
 			// Driven off the sitemap rather than a fixed sample precisely because the
 			// gap was per-DOCUMENT, not per-route — a sample of six pages happened to
